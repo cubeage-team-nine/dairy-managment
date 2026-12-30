@@ -1,7 +1,7 @@
 import uuid
 from datetime import date
 
-from sqlalchemy import Date, ForeignKey, Index, String, Text
+from sqlalchemy import Boolean, JSON, Date, ForeignKey, Index, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -11,6 +11,13 @@ from app.database.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 class HealthRecord(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "health_records"
 
+    request_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("doctor_requests.id"))
+    previous_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("health_records.id"))
+    revisions: Mapped[list | None] = mapped_column(JSON)
+    treatment_start_date: Mapped[date | None] = mapped_column(Date)
+    treatment_end_date: Mapped[date | None] = mapped_column(Date)
+    vaccination_date: Mapped[date | None] = mapped_column(Date)
+    vaccination_completed: Mapped[bool | None] = mapped_column(Boolean)
     animal_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("animals.id"), nullable=False
     )

@@ -44,11 +44,11 @@ class DoctorDashboardProfile(BaseModel):
 
 class DoctorDashboardRequestItem(BaseModel):
     id: uuid.UUID
-    animal_tag: str
-    breed: str | None
-    farm_name: str
-    farmer_name: str | None
-    request_description: str | None
+    animal_tag: str | None = None
+    breed: str | None = None
+    farm_name: str | None = None
+    farmer_name: str | None = None
+    request_description: str | None = None
     status: RequestStatus
     requested_at: datetime
 

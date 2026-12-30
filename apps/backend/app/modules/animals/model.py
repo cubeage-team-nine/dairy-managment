@@ -1,10 +1,11 @@
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, Enum, ForeignKey, Index, Numeric, String, Text
+from sqlalchemy import event, inspect, select, Date, DateTime, Enum, ForeignKey, Index, Numeric, String, Text
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Session, Mapped, mapped_column, relationship
 
+from app.core.exceptions import ConflictError
 from app.core.constants import AnimalStatus, Gender
 from app.database.base import Base, CreatedAtMixin, TimestampMixin, UUIDPrimaryKeyMixin
 
@@ -15,6 +16,7 @@ class Animal(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     pan_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("pans.id"), nullable=False)
     tag_number: Mapped[str] = mapped_column(String(100), nullable=False, unique=True)
     animal_type: Mapped[str] = mapped_column(String(50), nullable=False)
+    category: Mapped[str | None] = mapped_column(String(40))
     breed: Mapped[str | None] = mapped_column(String(100))
     date_of_birth: Mapped[date | None] = mapped_column(Date)
     gender: Mapped[Gender] = mapped_column(Enum(Gender, name="gender"), nullable=False)
@@ -79,3 +81,26 @@ class AnimalLifecycleHistory(Base, UUIDPrimaryKeyMixin, CreatedAtMixin):
         Index("ix_animal_lifecycle_history_animal_id", "animal_id"),
         Index("ix_animal_lifecycle_history_changed_at", "changed_at"),
     )
+
+
+# All panel writes share this guard. Lock animals before new activity so
+# retirement and record creation cannot both commit against stale status.
+
+
+@event.listens_for(Session, "before_flush")
+def protect_retired_history(session, flush_context, instances):
+    activity = {"milk_records", "feed_records", "health_records", "breeding_records",
+                "mastitis_records", "doctor_requests", "farm_expenses"}
+    ids = set()
+    for row in session.new.union(session.dirty).union(session.deleted):
+        if getattr(row, "__tablename__", None) not in activity:
+            continue
+        link = inspect(row).attrs.animal_id.history
+        if row in session.new or row in session.deleted or link.has_changes():
+            ids.update(value for value in (*link.deleted, row.animal_id) if value)
+    if ids:
+        statuses = session.scalars(
+            select(Animal.status).where(Animal.id.in_(ids)).order_by(Animal.id).with_for_update()
+        )
+        if any(status != AnimalStatus.ACTIVE for status in statuses):
+            raise ConflictError("Retired animals cannot receive new records or lose history.")

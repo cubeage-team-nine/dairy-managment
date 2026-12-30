@@ -8,24 +8,24 @@ function StatCard({
   trendIcon: TrendIcon = TrendingUp,
 }) {
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-      <div className="flex items-center justify-between">
+    <div className="dairy-metric">
+      <div className="flex items-start justify-between gap-2">
         <p className="text-sm text-gray-500">{title}</p>
 
         {Icon && (
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-green-50 text-green-700">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-green-50 text-green-700">
             <Icon size={19} />
           </div>
         )}
       </div>
 
-      <h2 className="mt-2 text-2xl font-bold text-gray-900">
+      <h2 className="mt-2 break-words text-xl font-bold tabular-nums text-[#1b4332] sm:text-2xl">
         {value}
       </h2>
 
       {subtitle && (
-        <p className="mt-1 flex items-center gap-1 text-xs text-green-700">
-          <TrendIcon size={13} />
+        <p className="mt-1 flex items-start gap-1.5 text-xs text-muted-foreground">
+          <TrendIcon size={13} className="mt-0.5 shrink-0" />
           {subtitle}
         </p>
       )}

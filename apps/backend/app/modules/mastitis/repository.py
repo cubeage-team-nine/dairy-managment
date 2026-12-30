@@ -1,3 +1,4 @@
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.modules.animals.model import Animal
@@ -16,7 +17,7 @@ def get_mastitis_records_by_farmer(db: Session, farmer_id, animal_id=None):
     )
     if animal_id is not None:
         query = query.filter(MastitisRecord.animal_id == animal_id)
-    return query.order_by(MastitisRecord.test_date.desc()).all()
+    return query.order_by(func.coalesce(MastitisRecord.observed_date, MastitisRecord.test_date).desc()).all()
 
 
 def get_mastitis_record_by_id_and_farmer(db: Session, record_id, farmer_id):

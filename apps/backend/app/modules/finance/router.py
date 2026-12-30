@@ -1,7 +1,7 @@
 import uuid
 
 from datetime import date
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, HTTPException, Depends, Response, status
 from sqlalchemy.orm import Session
 
 from app.common.dependencies import get_db
@@ -11,53 +11,25 @@ from app.modules.finance.expense_schema import (
     FarmExpenseCreate,
     FarmExpenseListResponse,
     FarmExpenseResponse,
-    FarmExpenseUpdate,
+    Reversal,
 )
 from app.modules.finance.schema import FarmerMilkIncomeSummary
-from app.modules.finance.milk_income_schema import MilkIncomeCreate, MilkIncomeUpdate
-from app.modules.milk.schema import MilkRecordResponse
 from app.modules.finance.service import (
     create_farmer_expense,
-    delete_farmer_expense,
     get_farmer_milk_income_summary,
-    create_farmer_milk_income,
-    delete_farmer_milk_income,
     list_farmer_expenses,
-    update_farmer_expense,
-    update_farmer_milk_income,
+    reverse_expense,
 )
 
 
 router = APIRouter()
 
 
-@router.post("/milk-income", response_model=MilkRecordResponse, status_code=status.HTTP_201_CREATED)
-def create_farmer_milk_income_route(
-    payload: MilkIncomeCreate,
-    db: Session = Depends(get_db),
-    current_user=Depends(require_roles(UserRole.FARMER)),
-):
-    return create_farmer_milk_income(db, current_user.id, payload.model_dump())
-
-
-@router.put("/milk-income/{record_id}", response_model=MilkRecordResponse)
-def update_farmer_milk_income_route(
-    record_id: uuid.UUID,
-    payload: MilkIncomeUpdate,
-    db: Session = Depends(get_db),
-    current_user=Depends(require_roles(UserRole.FARMER)),
-):
-    return update_farmer_milk_income(db, current_user.id, record_id, payload.model_dump(exclude_unset=True))
-
-
-@router.delete("/milk-income/{record_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_farmer_milk_income_route(
-    record_id: uuid.UUID,
-    db: Session = Depends(get_db),
-    current_user=Depends(require_roles(UserRole.FARMER)),
-):
-    delete_farmer_milk_income(db, current_user.id, record_id)
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+@router.post("/milk-income")
+@router.put("/milk-income/{record_id}")
+@router.delete("/milk-income/{record_id}")
+def manual_income_closed(current_user=Depends(require_roles(UserRole.FARMER))):
+    raise HTTPException(409, "Record milk supply from Milk Production. Existing income is read-only.")
 
 
 @router.get("/expenses", response_model=FarmExpenseListResponse)
@@ -80,24 +52,16 @@ def create_farmer_expense_route(
     return create_farmer_expense(db, current_user.id, payload.model_dump())
 
 
-@router.put("/expenses/{expense_id}", response_model=FarmExpenseResponse)
-def update_farmer_expense_route(
-    expense_id: uuid.UUID,
-    payload: FarmExpenseUpdate,
-    db: Session = Depends(get_db),
-    current_user=Depends(require_roles(UserRole.FARMER)),
-):
-    return update_farmer_expense(db, current_user.id, expense_id, payload.model_dump(exclude_unset=True))
+@router.put("/expenses/{expense_id}")
+@router.delete("/expenses/{expense_id}")
+def protect_expense(expense_id: uuid.UUID, current_user=Depends(require_roles(UserRole.FARMER))):
+    raise HTTPException(409, "Posted expenses are retained. Record a dated reversal.")
 
 
-@router.delete("/expenses/{expense_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_farmer_expense_route(
-    expense_id: uuid.UUID,
-    db: Session = Depends(get_db),
-    current_user=Depends(require_roles(UserRole.FARMER)),
-):
-    delete_farmer_expense(db, current_user.id, expense_id)
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+@router.post("/expenses/{expense_id}/reverse", response_model=FarmExpenseResponse)
+def reverse(expense_id: uuid.UUID, payload: Reversal, db: Session = Depends(get_db),
+            current_user=Depends(require_roles(UserRole.FARMER))):
+    return reverse_expense(db, current_user.id, expense_id, payload)
 
 
 @router.get(

@@ -16,7 +16,7 @@ function DmiFormInputs({
       <div>
         <h2 className="text-lg font-bold text-foreground">Calculator Inputs</h2>
         <p className="mt-1 text-xs text-muted-foreground">
-          Estimate the daily dry matter intake for optimum dairy cattle feed ration.
+          Enter measured inputs. Use zero only when the measured value is zero.
         </p>
       </div>
 
@@ -27,11 +27,11 @@ function DmiFormInputs({
             Animal Live Weight (kg)
           </label>
           <input
-            type="number"
-            min="0"
+            type="number" required
+            min="0.01"
             max="1500"
-            step="1"
-            value={inputs.liveWeight}
+            step="0.01"
+            name="liveWeight" value={inputs.liveWeight}
             onChange={(e) => setLiveWeight(e.target.value)}
             placeholder="0"
             className="h-11 w-full rounded-md border border-border bg-background px-4 text-xs font-medium text-foreground outline-none transition hover:border-foreground/30 focus:border-primary focus:bg-card"
@@ -44,11 +44,11 @@ function DmiFormInputs({
             Daily Milk Yield (L)
           </label>
           <input
-            type="number"
+            type="number" required
             min="0"
             max="100"
-            step="0.1"
-            value={inputs.milkYield}
+            step="0.01"
+            name="milkYield" value={inputs.milkYield}
             onChange={(e) => setMilkYield(e.target.value)}
             placeholder="0"
             className="h-11 w-full rounded-md border border-border bg-background px-4 text-xs font-medium text-foreground outline-none transition hover:border-foreground/30 focus:border-primary focus:bg-card"
@@ -61,11 +61,11 @@ function DmiFormInputs({
             Milk Fat Percentage (%)
           </label>
           <input
-            type="number"
+            type="number" required
             min="0"
             max="10"
-            step="0.1"
-            value={inputs.milkFat}
+            step="0.01"
+            name="milkFat" value={inputs.milkFat}
             onChange={(e) => setMilkFat(e.target.value)}
             placeholder="0.0"
             className="h-11 w-full rounded-md border border-border bg-background px-4 text-xs font-medium text-foreground outline-none transition hover:border-foreground/30 focus:border-primary focus:bg-card"
@@ -78,7 +78,7 @@ function DmiFormInputs({
             Lactation Stage / Week
           </label>
           <select
-            value={inputs.lactationStage}
+            name="lactationStage" value={inputs.lactationStage}
             onChange={(e) => setLactationStage(e.target.value)}
             className="h-11 w-full rounded-md border border-border bg-background px-4 text-xs font-medium text-foreground outline-none transition hover:border-foreground/30 focus:border-primary focus:bg-card cursor-pointer"
           >
@@ -105,7 +105,7 @@ function DmiFormInputs({
             ) : (
               <>
                 <Calculator className="h-4 w-4" />
-                <span>Calculate Optimal DMI</span>
+                <span>Calculate and save DMI</span>
               </>
             )}
           </button>

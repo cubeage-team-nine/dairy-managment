@@ -4,6 +4,7 @@ import {
   Stethoscope, UserCheck, UserX, Clock,
   CheckCircle, XCircle, RefreshCw, AlertCircle,
 } from 'lucide-react'
+import ProvisionDoctorModal from '../components/ProvisionDoctorModal'
 import StatCard from '../../../components/common/StatCard'
 import CommonModal from '../../../components/modals/CommonModal'
 import TableEmptyState from '../../../components/tables/TableEmptyState'
@@ -48,7 +49,7 @@ const PendingCard = ({ d, onApprove, onReject, onView, busy }) => (
         </div>
         <div>
           <p className="text-sm font-semibold text-gray-800">
-            Dr. {d.first_name} {d.last_name}
+            Dr. {d.full_name || [d.first_name, d.last_name].filter(Boolean).join(' ')}
           </p>
           <p className="text-xs text-gray-500">{d.specialization ?? '—'}</p>
         </div>
@@ -94,7 +95,6 @@ const PendingCard = ({ d, onApprove, onReject, onView, busy }) => (
 export default function DoctorsPage() {
   const [doctors, setDoctors]   = useState([])
   const [total, setTotal]       = useState(0)
-  const [totalPages, setTotalPages] = useState(1)
   const [page, setPage]         = useState(1)
   const pageSize                = 10
 
@@ -122,17 +122,23 @@ export default function DoctorsPage() {
     setLoading(true)
     setError('')
     try {
-      const params = { page, page_size: pageSize }
-      const { data } = await getAdminDoctors(params)
-      setDoctors(data.items ?? [])
-      setTotal(data.total ?? 0)
-      setTotalPages(data.total_pages ?? 1)
+      // Pending cards and review stats span the entire directory.
+      const directory = new Map()
+      let current = 1
+      while (true) {
+        const { data } = await getAdminDoctors({ page: current, page_size: 100 })
+        for (const doctor of data.items) directory.set(doctor.doctor_id, doctor)
+        if (current >= data.total_pages) break
+        current += 1
+      }
+      setDoctors([...directory.values()])
+      setTotal(directory.size)
     } catch (err) {
       setError(err.response?.data?.detail || 'Unable to load doctors.')
     } finally {
       setLoading(false)
     }
-  }, [page])
+  }, [])
 
   useEffect(() => { loadDoctors() }, [loadDoctors])
 
@@ -141,7 +147,7 @@ export default function DoctorsPage() {
   const filtered = useMemo(() => {
     const q = debouncedSearch.toLowerCase()
     return doctors.filter((d) => {
-      const matchSearch = !q || `${d.full_name} ${d.specialization} ${d.registration_number} ${d.mobile_number}`.toLowerCase().includes(q)
+      const matchSearch = !q || `${d.full_name} ${d.email} ${d.specialization} ${d.registration_number} ${d.mobile_number}`.toLowerCase().includes(q)
       const matchFilter = filter === 'All'
         || (filter === 'PENDING'   && d.registration_state === 'PENDING')
         || (filter === 'APPROVED'  && d.registration_state === 'APPROVED')
@@ -185,7 +191,7 @@ export default function DoctorsPage() {
 
   return (
     <div className="min-h-screen bg-[#f7f8f3] text-gray-800">
-      <main className="p-8 space-y-8">
+      <main className="space-y-4 p-3 md:p-4">
 
         {/* ── Header ───────────────────────────────────────────────────── */}
         <div className="flex flex-wrap justify-between items-start gap-4">
@@ -193,6 +199,10 @@ export default function DoctorsPage() {
             <h1 className="text-3xl font-semibold">Doctor Management</h1>
             <p className="text-gray-500 mt-1">Manage veterinary doctors and registration approvals.</p>
           </div>
+          <button type="button" disabled={loading || busy} onClick={() => setModal('create')}
+            className="rounded-xl bg-green-700 px-5 py-3 text-sm font-medium text-white">Add Doctor</button>
+          {modal === 'create' && <ProvisionDoctorModal onClose={() => setModal('')}
+            onCreated={() => { setModal(''); setPage(1); loadDoctors() }} />}
           <button
             type="button"
             onClick={loadDoctors}

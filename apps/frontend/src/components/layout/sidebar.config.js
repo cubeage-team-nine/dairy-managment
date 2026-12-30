@@ -2,7 +2,6 @@ import {
   LayoutDashboard,
   Users,
   Stethoscope,
-  Warehouse,
   Milk,
   Home,
   PawPrint,
@@ -45,18 +44,6 @@ export const sidebarMenus = {
     },
 
     {
-      label: "Animals",
-      icon: PawPrint,
-      path: RoutePath.ADMIN_ANIMALS,
-    },
-
-    {
-      label: "Farms",
-      icon: Warehouse,
-      path: RoutePath.ADMIN_FARMS,
-    },
-
-    {
       label: "Milk Centers",
       icon: Milk,
       path: RoutePath.ADMIN_MILK_CENTERS,
@@ -68,12 +55,7 @@ export const sidebarMenus = {
       path: RoutePath.ADMIN_FEED_TYPES,
     },
 
-    {
-      label: "Feed Management",
-      icon: Wheat,
-      path: RoutePath.ADMIN_FEED_MANAGEMENT,
-    },
-
+    { label: "Marketplace", icon: Store, path: RoutePath.ADMIN_MARKETPLACE },
     {
       label: "Reports",
       icon: BarChart3,
@@ -139,7 +121,7 @@ export const sidebarMenus = {
     },
 
     {
-      label: "Mastities Records",
+      label: "Mastitis Records",
       icon: Syringe,
       path: RoutePath.FARMER_MASTITIS_RECORDS,
     },

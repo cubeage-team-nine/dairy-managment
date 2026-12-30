@@ -20,7 +20,7 @@ def create_access_token(subject: uuid.UUID | str, role: str, expires_minutes: in
     expire = datetime.now(timezone.utc) + timedelta(
         minutes=expires_minutes or settings.ACCESS_TOKEN_EXPIRE_MINUTES
     )
-    payload = {"sub": str(subject), "role": role, "exp": expire, "type": "access"}
+    payload = {"jti": str(uuid.uuid4()), "sub": str(subject), "role": role, "exp": expire, "type": "access"}
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
 

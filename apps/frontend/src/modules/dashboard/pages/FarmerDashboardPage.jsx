@@ -1,14 +1,18 @@
 
 import { useEffect, useState } from 'react'
-import { Users, Milk, Droplet, Wallet, Plus, Activity, Stethoscope, RefreshCw, AlertCircle,
+import { Users, Milk, Droplet, Wallet, Plus, Activity, Stethoscope, RefreshCw, AlertCircle, HeartPulse, FileText,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import api from '../../../core/services/api.js'
 import StatCard from '../../../components/common/StatCard.jsx'
+import { getFarms } from "../../farms/farms.service"
+import { getMilkLedger } from "../../milk/milk.service"
+import { t } from '../../access/language'
 import RoutePath from '../../../core/constants/routes.constant.js'
 
 function FarmerDashboardPage() {
   const [dashboard, setDashboard] = useState(null)
+  const [summary, setSummary] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -16,8 +20,17 @@ function FarmerDashboardPage() {
     try {
       setLoading(true)
       setError('')
-      const response = await api.get('/dashboard/farmer')
-      setDashboard(response.data)
+      const [response, farms, ledger] = await Promise.allSettled([
+        api.get('/dashboard/farmer'), getFarms(), getMilkLedger(),
+      ])
+      if (response.status === 'rejected') throw response.reason
+      setDashboard(response.value.data)
+      const transactions = ledger.status === 'fulfilled' ? ledger.value.data.items : null
+      setSummary({
+        farms: farms.status === 'fulfilled' ? farms.value.data.items.length : null,
+        sales: transactions?.reduce((sum, row) => sum + Number(row.milk_value), 0),
+        outstanding: transactions?.reduce((sum, row) => sum + Number(row.outstanding), 0),
+      })
     } catch (err) {
       console.error('Dashboard API error:', err)
       setError(err.response?.data?.detail || 'Dashboard data load failed.')
@@ -30,11 +43,15 @@ function FarmerDashboardPage() {
     fetchDashboard()
   }, [])
 
+  const currency = value => value == null ? '-' : new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(value)
   const cards = [
+    { title: 'Total Farms', value: summary?.farms ?? '-', subtitle: 'Your registered farms', icon: Users },
+    { title: 'Milk Sales', value: currency(summary?.sales), subtitle: 'All recorded supplies', icon: Milk },
+    { title: 'Outstanding Payments', value: currency(summary?.outstanding), subtitle: 'Unpaid milk supplies', icon: Wallet },
     { title: 'Total Animals', value: dashboard?.total_animals ?? 0, subtitle: 'Registered animals', icon: Users },
     { title: 'Milking Animals', value: dashboard?.milking_animals ?? 0, subtitle: 'Producing milk', icon: Milk },
     { title: "Today's Milk", value: `${dashboard?.today_milk ?? 0} L`, subtitle: 'Milk produced today', icon: Droplet },
-    { title: 'Monthly Revenue', value: `₹${Number(dashboard?.monthly_revenue ?? 0).toLocaleString('en-IN')}`, subtitle: 'Revenue this month', icon: Wallet },
+    { title: 'Monthly Revenue', value: `₹${Number(dashboard?.monthly_revenue ?? 0).toLocaleString('en-IN')}`, subtitle: 'Milk supply and animal sales', icon: Wallet },
   ]
 
   if (loading) {
@@ -60,38 +77,39 @@ function FarmerDashboardPage() {
   }
 
   return (
-    <div className="min-h-screen space-y-6 bg-[#faf8f5] p-4 md:p-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Farmer Dashboard</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Here's what is happening with your dairy farm today.
-          </p>
+    <div className="min-w-0 space-y-4">
+      <header className="dairy-hero grid items-center gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,19rem)]">
+        <div className="min-w-0">
+          <p className="mb-2 text-sm font-semibold text-green-100">{t('Farmer Dashboard')}</p>
+          <h1 className="font-semibold">{t('Namaste')}, {dashboard?.farmer_name || t('Farmer')}!</h1>
+          <button type="button" onClick={fetchDashboard} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-[#1b4332]">
+            <RefreshCw size={16} aria-hidden="true" /> {t('Refresh')}
+          </button>
         </div>
-        <button onClick={fetchDashboard} className="flex items-center gap-2 rounded-lg border bg-white px-4 py-2">
-          <RefreshCw size={16} /> Refresh
-        </button>
+        <img src="/Img/Farm%201.jpg" alt="" width="640" height="384" decoding="async" className="dairy-farm-photo hidden lg:block" />
       </header>
 
-      <section>
-        <h2 className="text-xl font-bold text-gray-800">
-          Namaste, {dashboard?.farmer_name || 'Farmer'}!
-        </h2>
-        <p className="mt-1 text-sm text-gray-500">
-          Here is your farm's latest information.
-        </p>
-      </section>
-
+        <div className="dairy-metric">
+          <h3 className="text-lg font-semibold">{t("Quick Actions")}</h3>
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+            <QuickAction icon={Plus} label="Add Animal" to={RoutePath.FARMER_ANIMALS} />
+            <QuickAction icon={Droplet} label="Record Milk" to={RoutePath.FARMER_MILK_PRODUCTION} />
+            <QuickAction icon={Activity} label="Log Feed" to={RoutePath.FARMER_FEED_MANAGEMENT} />
+            <QuickAction icon={Stethoscope} label="Request Doctor" to={RoutePath.FARMER_DOCTORS} />
+            <QuickAction icon={HeartPulse} label="Record Health Information" to={RoutePath.FARMER_HEALTH_RECORDS} />
+            <QuickAction icon={FileText} label="View Reports" to={RoutePath.FARMER_REPORTS} />
+          </div>
+        </div>
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {cards.map((card) => <StatCard key={card.title} {...card} />)}
+        {cards.map((card) => <StatCard key={card.title} {...card} title={t(card.title)} subtitle={t(card.subtitle)} />)}
       </section>
 
-      <section className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-        <div className="rounded-xl border bg-white p-5 xl:col-span-2">
-          <h3 className="text-lg font-semibold">Milk Production (Last 7 Days)</h3>
+      <section className="grid min-w-0 grid-cols-1 gap-4">
+        <div className="dairy-metric">
+          <h3 className="text-lg font-semibold">{t("Milk Production (Last 7 Days)")}</h3>
 
           {dashboard?.weekly_milk?.length > 0 ? (
-            <div className="mt-6 flex h-64 items-end justify-around gap-3">
+            <div className="mt-4 flex h-48 items-end justify-around gap-1 sm:h-64 sm:gap-3">
               {dashboard.weekly_milk.map((item) => {
                 const max = Math.max(
                   ...dashboard.weekly_milk.map((day) => Number(day.quantity || 0)),
@@ -105,7 +123,7 @@ function FarmerDashboardPage() {
                     <div className="flex h-4/5 w-full items-end justify-center">
                       <div
                         title={`${item.date}: ${quantity} L`}
-                        className="w-full max-w-12 rounded-t-md bg-green-800 hover:bg-green-600"
+                        className="w-full max-w-12 rounded-t-md bg-primary hover:bg-[#1b4332]"
                         style={{ height: `${(quantity / max) * 100}%` }}
                       />
                     </div>
@@ -121,19 +139,10 @@ function FarmerDashboardPage() {
           )}
         </div>
         
-        <div className="rounded-xl border bg-white p-5">
-          <h3 className="text-lg font-semibold">Quick Actions</h3>
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            <QuickAction icon={Plus} label="Add Animal" to={RoutePath.FARMER_ANIMALS} />
-            <QuickAction icon={Droplet} label="Record Milk" to={RoutePath.FARMER_MILK_PRODUCTION} />
-            <QuickAction icon={Activity} label="Log Feed" to={RoutePath.FARMER_FEED_MANAGEMENT} />
-            <QuickAction icon={Stethoscope} label="Vet Service" to={RoutePath.FARMER_DOCTORS} />
-          </div>
-        </div>
       </section>
 
       <section className="rounded-xl border bg-white p-5">
-        <h3 className="text-lg font-semibold">Recent Health Alerts</h3>
+        <h3 className="text-lg font-semibold">{t("Recent Health Alerts")}</h3>
         {dashboard?.health_alerts?.length > 0 ? (
           <div className="mt-4 space-y-3">
             {dashboard.health_alerts.map((alert) => (
@@ -163,7 +172,7 @@ function QuickAction({ icon: Icon, label, to }) {
       <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-green-100 text-green-800">
         <Icon size={20} />
       </span>
-      <span className="text-sm font-medium text-gray-700">{label}</span>
+      <span className="text-sm font-medium text-gray-700">{t(label)}</span>
     </Link>
   )
 }

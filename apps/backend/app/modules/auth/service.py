@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.core.constants import AccountStatus, UserRole
 from app.core.exceptions import (
+    AppError,
     ConflictError,
     ForbiddenError,
     UnauthorizedError,
@@ -28,6 +29,7 @@ from app.modules.auth.schema import (
     UserResponse,
 )
 
+from app.modules.farms.model import Farm
 from app.modules.users.model import User
 from app.modules.farmers.model import FarmerProfile
 from app.modules.doctors.model import DoctorProfile
@@ -47,7 +49,33 @@ def split_name(full_name: str):
         middle_name = parts[1]
         last_name = " ".join(parts[2:])
 
+    if any(len(part or "") > 100 for part in (first_name, middle_name, last_name)):
+        raise AppError("Each part of the name must be 100 characters or fewer.")
     return first_name, middle_name, last_name
+
+
+NAME_PARTS = ("first_name", "middle_name", "last_name")
+FARMER_FIELDS = (*NAME_PARTS, "village", "pincode")
+
+
+def account_details(db: Session, user: User) -> UserResponse:
+    result = UserResponse.model_validate(user)
+    if user.role == UserRole.FARMER and user.farmer_profile:
+        profile = user.farmer_profile
+        for key in FARMER_FIELDS:
+            setattr(result, key, getattr(profile, key))
+        # Existing records can predate synchronized profile edits.
+        if user.full_name and user.full_name.strip() and " ".join(user.full_name.split()) != " ".join(
+            getattr(profile, k) for k in NAME_PARTS if getattr(profile, k)
+        ):
+            parts = user.full_name.split(maxsplit=2)
+            result.first_name = parts[0]
+            result.middle_name = parts[1] if len(parts) == 3 else None
+            result.last_name = parts[-1] if len(parts) > 1 else None
+        result.has_farm = db.scalar(
+            select(Farm.id).where(Farm.farmer_id == profile.id).limit(1)
+        ) is not None
+    return result
 
 
 # ---------------- SIGNUP ----------------
@@ -65,7 +93,7 @@ def signup(
                 User.mobile_number == data.mobile_number
             )
         )
-    ).scalar_one_or_none()
+    ).scalars().first()
 
     if existing_user:
         raise ConflictError(
@@ -130,7 +158,7 @@ def signup(
                 if isinstance(data, FarmerSignupRequest)
                 else "Registration submitted successfully. Please wait for Admin approval."
             ),
-            user=UserResponse.model_validate(user)
+            user=account_details(db, user)
         )
 
     except IntegrityError as exc:
@@ -149,15 +177,16 @@ def signup(
 
 def _authenticate_user(
     db: Session,
-    data: LoginRequest,
+    data: LoginRequest | PanelLoginRequest,
     required_role: UserRole | None = None,
 ) -> User:
 
-    user = db.execute(
-        select(User).where(
-            User.email == str(data.email)
-        )
-    ).scalar_one_or_none()
+    identifier = (
+        User.mobile_number == data.mobile_number
+        if isinstance(data, PanelLoginRequest) and data.mobile_number
+        else User.email == str(data.email)
+    )
+    user = db.execute(select(User).where(identifier)).scalar_one_or_none()
 
     # Check email and password
     if user is None or not verify_password(
@@ -165,11 +194,11 @@ def _authenticate_user(
         user.password_hash
     ):
         raise UnauthorizedError(
-            "Invalid email or password."
+            "Invalid login or password."
         )
 
     if required_role is not None and user.role != required_role:
-        raise UnauthorizedError("Invalid email or password.")
+        raise UnauthorizedError("Invalid login or password.")
 
     # Check account status
     if user.status == AccountStatus.REJECTED:
@@ -196,7 +225,7 @@ def _authenticate_user(
     return user
 
 
-def _create_login_response(user: User) -> TokenResponse:
+def _create_login_response(db: Session, user: User) -> TokenResponse:
     # Generate JWT token
     access_token = create_access_token(
         user.id,
@@ -205,7 +234,7 @@ def _create_login_response(user: User) -> TokenResponse:
 
     return TokenResponse(
         access_token=access_token,
-        user=UserResponse.model_validate(user)
+        user=account_details(db, user)
     )
 
 
@@ -213,7 +242,7 @@ def login(
     db: Session,
     data: LoginRequest
 ) -> TokenResponse:
-    return _create_login_response(_authenticate_user(db, data))
+    return _create_login_response(db, _authenticate_user(db, data))
 
 
 def admin_login(
@@ -221,7 +250,7 @@ def admin_login(
     data: LoginRequest,
 ) -> TokenResponse:
     user = _authenticate_user(db, data, required_role=UserRole.ADMIN)
-    return _create_login_response(user)
+    return _create_login_response(db, user)
 
 
 def panel_login(
@@ -229,9 +258,9 @@ def panel_login(
     data: PanelLoginRequest,
 ) -> TokenResponse:
     if data.role == UserRole.ADMIN:
-        raise UnauthorizedError("Invalid email or password.")
+        raise UnauthorizedError("Invalid login or password.")
     user = _authenticate_user(db, data, required_role=data.role)
-    return _create_login_response(user)
+    return _create_login_response(db, user)
 
 
 def get_doctor_registration_status(
@@ -243,10 +272,10 @@ def get_doctor_registration_status(
     ).scalar_one_or_none()
 
     if user is None or not verify_password(data.password, user.password_hash):
-        raise UnauthorizedError("Invalid email or password.")
+        raise UnauthorizedError("Invalid login or password.")
 
     if user.role != UserRole.DOCTOR:
-        raise UnauthorizedError("Invalid email or password.")
+        raise UnauthorizedError("Invalid login or password.")
 
     if user.status == AccountStatus.INACTIVE:
         message = "Your doctor account is inactive."
@@ -296,12 +325,34 @@ def update_profile(
                 User.id != user.id,
                 or_(*filters)
             )
-        ).scalar_one_or_none()
+        ).scalars().first()
 
         if existing:
             raise ConflictError(
                 "Email or mobile number already exists."
             )
+
+    profile_fields = data.model_fields_set.intersection(FARMER_FIELDS)
+    if profile_fields:
+        if user.role != UserRole.FARMER or not user.farmer_profile:
+            raise ForbiddenError("These fields are for Farmer accounts only.")
+        if profile_fields.intersection(NAME_PARTS):
+            if "full_name" in updates or not data.first_name:
+                raise AppError("Provide a first name and use only one name format.")
+            parts = [getattr(data, key) if key in profile_fields else getattr(user.farmer_profile, key)
+                     for key in NAME_PARTS]
+            updates["full_name"] = " ".join(part for part in parts if part)
+            if len(updates["full_name"]) > 150:
+                raise AppError("Full name must be 150 characters or fewer.")
+        for key in profile_fields:
+            value = getattr(data, key)
+            setattr(user.farmer_profile, key, (value or "").strip() or None)
+            updates.pop(key, None)
+
+    if "full_name" in updates and not profile_fields.intersection(NAME_PARTS):
+        profile = user.farmer_profile if user.role == UserRole.FARMER else user.doctor_profile
+        if profile:
+            profile.first_name, profile.middle_name, profile.last_name = split_name(updates["full_name"])
 
     for field, value in updates.items():
         setattr(user, field, value)
@@ -316,7 +367,7 @@ def update_profile(
             "Email or mobile number already exists."
         ) from exc
 
-    return UserResponse.model_validate(user)
+    return account_details(db, user)
 
 
 # ---------------- CHANGE PASSWORD ----------------

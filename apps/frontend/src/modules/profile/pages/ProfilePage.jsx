@@ -16,7 +16,7 @@ function ProfilePage() {
   const unreadCount = notifications.filter((n) => !n.isRead).length
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto max-w-2xl space-y-4">
       <div>
         <h1>Profile</h1>
         <p className="text-sm text-muted-foreground">

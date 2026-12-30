@@ -1,3 +1,4 @@
+import { formError } from '../../auth/formErrors'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AlertCircle, CalendarDays, Leaf, Plus, RefreshCw, Search } from 'lucide-react'
 import StatCard from '../../../components/common/StatCard.jsx'
@@ -67,7 +68,7 @@ export default function FeedManagementPage() {
       setAnimals(animalResponse.data.items)
       setPans(panResponse.data.items)
     } catch (err) {
-      setError(err.response?.data?.detail || 'Unable to load feed records.')
+      setError(formError(err, 'Unable to load feed records.'))
     } finally {
       setLoading(false)
     }
@@ -101,11 +102,12 @@ export default function FeedManagementPage() {
   const typeCount = new Set(records.map((record) => record.feed_type_id)).size
   const monthlyRecords = records.filter((record) => record.record_date?.startsWith(localDate().slice(0, 7))).length
   const quantityByUnit = records.reduce((totals, record) => {
-    totals[record.unit] = (totals[record.unit] || 0) + Number(record.quantity)
+    const unit = record.quantity_kg == null ? record.unit : 'kg'
+    totals[unit] = (totals[unit] || 0) + Number(record.quantity_kg ?? record.quantity)
     return totals
   }, {})
   const totalQuantity = Object.entries(quantityByUnit)
-    .map(([unit, quantity]) => `${quantity.toLocaleString('en-IN', { maximumFractionDigits: 2 })} ${unit}`)
+    .map(([unit, quantity]) => `${quantity.toLocaleString('en-IN', { maximumFractionDigits: 5 })} ${unit}`)
     .join(' · ') || '0'
 
   const closeModal = () => {
@@ -159,7 +161,7 @@ export default function FeedManagementPage() {
       }
       closeModal()
     } catch (err) {
-      setError(err.response?.data?.detail || 'Unable to save the feed record.')
+      setError(formError(err, 'Unable to save the feed record.'))
     } finally {
       setSaving(false)
     }
@@ -174,15 +176,17 @@ export default function FeedManagementPage() {
       setRecords((current) => current.filter((item) => item.id !== record.id))
       setSuccess('Feed record deleted.')
     } catch (err) {
-      setError(err.response?.data?.detail || 'Unable to delete the feed record.')
+      setError(formError(err, 'Unable to delete the feed record.'))
     }
   }
 
   const columns = [
     { key: 'record_date', label: 'DATE' },
-    { key: 'farm', label: 'FARM', render: (record) => farmForAnimal(record.animal_id)?.name || '—' },
+    { key: 'farm', label: 'FARM', render: (record) => record.farm_name || farmForAnimal(record.animal_id)?.name || '—' },
     { key: 'animal_tag', label: 'ANIMAL' },
     { key: 'feed_type_name', label: 'FEED TYPE' },
+    { key: 'dry_matter_kg', label: 'DRY MATTER (KG)', render: row => row.dry_matter_kg == null ? 'Unknown' : row.dry_matter_kg + ' (' + row.dry_matter_percent + '%)' },
+    { key: 'quantity_kg', label: 'AS FED (KG)', render: row => row.quantity_kg ?? 'Unknown' },
     { key: 'quantity', label: 'QUANTITY', render: (record) => `${record.quantity} ${record.unit}` },
     {
       key: 'actions',
@@ -246,7 +250,7 @@ export default function FeedManagementPage() {
         {viewMode && selected ? (
           <div className="space-y-3 text-sm">
             <p><b>Date:</b> {selected.record_date}</p>
-            <p><b>Farm:</b> {farmForAnimal(selected.animal_id)?.name || '—'}</p>
+            <p><b>Farm:</b> {selected.farm_name || farmForAnimal(selected.animal_id)?.name || '—'}</p>
             <p><b>Animal:</b> {selected.animal_tag}</p>
             <p><b>Feed type:</b> {selected.feed_type_name}</p>
             <p><b>Quantity:</b> {selected.quantity} {selected.unit}</p>
@@ -262,7 +266,7 @@ export default function FeedManagementPage() {
             <label className="block text-sm font-medium">Animal
               <select required className={input} value={form.animal_id} onChange={(event) => setForm((current) => ({ ...current, animal_id: event.target.value }))}>
                 <option value="">Select animal</option>
-                {animals.filter((animal) => pans.some((pan) => pan.id === animal.pan_id && pan.farm_id === form.farm_id)).map((animal) => <option key={animal.id} value={animal.id}>{animal.tag_number}</option>)}
+                {animals.filter((animal) => pans.some((pan) => pan.id === animal.pan_id && pan.farm_id === form.farm_id)).map((animal) => <option disabled={animal.status !== 'ACTIVE'} key={animal.id} value={animal.id}>{animal.tag_number}</option>)}
               </select>
             </label>
             <label className="block text-sm font-medium">Feed type
@@ -271,7 +275,7 @@ export default function FeedManagementPage() {
               </select>
             </label>
             <label className="block text-sm font-medium">Feed date<input required type="date" className={input} value={form.record_date} onChange={(event) => setForm((current) => ({ ...current, record_date: event.target.value }))} /></label>
-            <label className="block text-sm font-medium">Quantity ({feedTypes.find((type) => type.id === form.feed_type_id)?.unit || 'unit from feed type'})
+            <label className="block text-sm font-medium">Quantity ({selected && selected.feed_type_id === form.feed_type_id ? selected.unit : feedTypes.find((type) => type.id === form.feed_type_id)?.unit || 'unit from feed type'})
               <input required min="0.01" max="99999999.99" step="0.01" type="number" className={input} value={form.quantity} onChange={(event) => setForm((current) => ({ ...current, quantity: event.target.value }))} />
             </label>
             <div className="flex justify-end gap-2 border-t pt-4">

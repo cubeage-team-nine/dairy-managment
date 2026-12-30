@@ -1,7 +1,8 @@
-from datetime import date, datetime, timezone
+from datetime import date
 import uuid
 
-from sqlalchemy import and_, or_
+from app.modules.doctor_requests.dispatch import respond, reconcile
+from app.modules.doctor_requests.model import DoctorOffer
 from sqlalchemy.orm import Session
 
 from app.core.constants import RequestStatus
@@ -52,6 +53,7 @@ def _request_item(request, animal, farmer, user, farm):
 
 def list_doctor_requests(db: Session, user_id: uuid.UUID):
     doctor = _doctor(db, user_id)
+    reconcile(db)
     rows = (
         db.query(DoctorRequest, Animal, FarmerProfile, User, Farm)
         .join(Animal, DoctorRequest.animal_id == Animal.id)
@@ -59,19 +61,27 @@ def list_doctor_requests(db: Session, user_id: uuid.UUID):
         .join(User, FarmerProfile.user_id == User.id)
         .join(Pan, Animal.pan_id == Pan.id)
         .join(Farm, Pan.farm_id == Farm.id)
-        .filter(or_(
-            DoctorRequest.doctor_id == doctor.id,
-            and_(
-                DoctorRequest.selection_mode == "AUTO",
-                DoctorRequest.doctor_id.is_(None),
-                DoctorRequest.status == RequestStatus.PENDING,
-                doctor.is_available,
-            ),
-        ))
-        .order_by(DoctorRequest.requested_at.desc())
+        .filter(DoctorRequest.doctor_id == doctor.id, DoctorRequest.status != RequestStatus.PENDING)
         .all()
     )
-    return {"items": [_request_item(*row) for row in rows]}
+    items = [_request_item(*row) for row in rows if row[0].status in ("ACCEPTED", "COMPLETED")]
+    history = db.query(DoctorOffer, DoctorRequest, Animal.animal_type).join(
+        DoctorRequest, DoctorRequest.id == DoctorOffer.request_id
+    ).join(Animal, Animal.id == DoctorRequest.animal_id).filter(
+        DoctorOffer.doctor_id == doctor.id, DoctorOffer.outcome.in_(["PENDING", "REJECTED"])
+    ).all()
+    for offer, request, species in history:
+        item = dict(id=request.id, status=offer.outcome, requested_at=request.requested_at,
+                    opened_at=offer.opened_at, offered_at=offer.offered_at, responded_at=offer.responded_at)
+        if offer.outcome == "PENDING":
+            item.update(animal_type=species, priority=request.priority, request_description=request.request_description,
+                        distance_km=round(offer.distance_km, 1) if offer.distance_km is not None else None)
+        items.append(item)
+    known = {item["id"] for item in items}
+    for request, *_ in rows:
+        if request.status == RequestStatus.REJECTED and request.id not in known:
+            items.append(dict(id=request.id, requested_at=request.requested_at, status="REJECTED"))
+    return {"items": sorted(items, key=lambda item: item["requested_at"], reverse=True)}
 
 
 def update_doctor_request(
@@ -82,51 +92,23 @@ def update_doctor_request(
     notes: str | None = None,
 ):
     doctor = _doctor(db, user_id)
-    request = (
-        db.query(DoctorRequest)
-        .filter(
-            DoctorRequest.id == request_id,
-            or_(
-                DoctorRequest.doctor_id == doctor.id,
-                and_(
-                    DoctorRequest.selection_mode == "AUTO",
-                    DoctorRequest.doctor_id.is_(None),
-                    DoctorRequest.status == RequestStatus.PENDING,
-                    doctor.is_available,
-                ),
-            ),
-        )
-        .with_for_update()
-        .first()
-    )
+    if decision != "COMPLETED":
+        return respond(db, request_id, doctor.id, decision)
+    request = db.query(DoctorRequest).filter_by(id=request_id, doctor_id=doctor.id).with_for_update().first()
     if request is None:
         raise NotFoundError("Assigned health request not found.")
-
-    now = datetime.now(timezone.utc)
-    if decision == "ACCEPTED":
-        if request.status != RequestStatus.PENDING:
-            raise ConflictError("Only pending requests can be accepted.")
-        request.doctor_id = doctor.id
-        request.status = RequestStatus.ACCEPTED
-        request.accepted_at = now
-    elif decision == "REJECTED":
-        if request.status != RequestStatus.PENDING:
-            raise ConflictError("Only pending requests can be rejected.")
-        request.doctor_id = doctor.id
-        request.status = RequestStatus.REJECTED
-        request.rejected_at = now
-    elif decision == "COMPLETED":
-        if request.status != RequestStatus.ACCEPTED:
-            raise ConflictError("Only accepted requests can be completed.")
-        request.status = RequestStatus.COMPLETED
-        if notes and notes.strip():
-            db.add(HealthRecord(
-                animal_id=request.animal_id,
-                doctor_id=doctor.id,
-                treatment=notes.strip(),
-                doctor_recommendation=notes.strip(),
-                visit_date=date.today(),
-            ))
+    if request.status != RequestStatus.ACCEPTED:
+        raise ConflictError("Only accepted requests can be completed.")
+    request.status = RequestStatus.COMPLETED
+    if notes and notes.strip():
+        db.add(HealthRecord(
+            request_id=request.id,
+            animal_id=request.animal_id,
+            doctor_id=doctor.id,
+            treatment=notes.strip(),
+            doctor_recommendation=notes.strip(),
+            visit_date=date.today(),
+        ))
     db.commit()
     db.refresh(request)
     return {"id": request.id, "status": request.status}

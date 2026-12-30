@@ -25,6 +25,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
 
 @import "tailwindcss";
+@import "./styles/dairy-ui.css";
 
 
 /* =========================================================
@@ -51,7 +52,7 @@
    * - Important actions
    * - Brand elements
    */
-  --color-primary: oklch(0.44 0.11 148);
+  --color-primary: #2E7D32;
 
   /*
    * PRIMARY SOFT
@@ -66,7 +67,7 @@
    * - Selected states
    * - Hover backgrounds
    */
-  --color-primary-soft: oklch(0.94 0.04 145);
+  --color-primary-soft: #EAF5E9;
 
 
   /*
@@ -82,7 +83,7 @@
    * - Positive indicators
    * - Visual emphasis
    */
-  --color-accent: oklch(0.72 0.17 135);
+  --color-accent: #66BB6A;
 
 
   /* =======================================================
@@ -100,7 +101,7 @@
    * - Page background
    * - Dashboard background
    */
-  --color-background: oklch(0.99 0.008 110);
+  --color-background: #FAF8F0;
 
 
   /*
@@ -129,7 +130,7 @@
    * - Empty states
    * - Warm background sections
    */
-  --color-cream: oklch(0.965 0.026 92);
+  --color-cream: #FAF8F0;
 
 
   /*
@@ -163,7 +164,7 @@
    * - Important labels
    * - Table values
    */
-  --color-foreground: oklch(0.24 0.03 145);
+  --color-foreground: #1F2937;
 
 
   /*
@@ -179,7 +180,7 @@
    * - Placeholder text
    * - Metadata
    */
-  --color-muted-foreground: oklch(0.5 0.02 145);
+  --color-muted-foreground: #64748B;
 
 
   /* =======================================================
@@ -231,7 +232,7 @@
    * - Failed status
    * - Destructive actions
    */
-  --color-destructive: #d8453a;
+  --color-destructive: #DC2626;
 
 
   /* =======================================================
@@ -278,7 +279,7 @@
    * - Section headings
    * - Hero headings
    */
-  --font-heading: "Fraunces", serif;
+  --font-heading: "Fraunces", "Nirmala UI", "Noto Sans Devanagari", serif;
 
 
   /*
@@ -296,7 +297,7 @@
    * - Sidebar
    * - Dashboard UI
    */
-  --font-body: "Plus Jakarta Sans", sans-serif;
+  --font-body: "Plus Jakarta Sans", "Nirmala UI", "Noto Sans Devanagari", system-ui, sans-serif;
 
 
   /* =======================================================

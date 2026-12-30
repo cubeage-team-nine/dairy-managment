@@ -1,11 +1,10 @@
-import React from 'react';
 
 const Features = () => {
   return (
-    <section className="min-h-screen bg-gray-50/50 py-16 px-4 sm:px-6 lg:px-8 font-sans">
+    <section className="marketing-section bg-gray-50/50 px-4 sm:px-6 lg:px-8 font-sans">
       <div className="max-w-6xl mx-auto">
         {/* Header */}
-        <div className="text-center max-w-3xl mx-auto mb-12">
+        <div className="text-center max-w-3xl mx-auto marketing-section-heading">
           <h2 className="text-3xl sm:text-4xl font-extrabold text-[#053321] tracking-tight mb-4">
             Everything you need to run a smarter dairy.
           </h2>

@@ -1,3 +1,4 @@
+import { formError } from '../../auth/formErrors'
 import { useEffect, useMemo, useState } from 'react'
 import { Search, Stethoscope, Phone, Award, CheckCircle, AlertCircle } from 'lucide-react'
 import CommonModal from '../../../components/modals/CommonModal'
@@ -13,7 +14,7 @@ import {
 const blank = { selection_mode: 'MANUAL', doctor_id: '', animal_id: '', priority: 'MEDIUM', request_description: '' }
 const input = 'w-full rounded-lg border p-3 text-sm outline-none focus:border-green-700'
 const list = (response) => response?.data?.items ?? response?.data ?? []
-const errorText = (error) => error.response?.data?.detail || error.message || 'Unable to complete the request.'
+const errorText = error => formError(error, 'Unable to complete the request.')
 const noDoctorsMessage = 'Currently, no doctors are available. Please try again later.'
 const statusClass = (status) => ({
   PENDING: 'bg-orange-50 text-orange-600',
@@ -65,7 +66,7 @@ export default function FarmerDoctorsPage() {
   const openRequest = () => {
     setError('')
     setNotice('')
-    setForm(blank)
+    setForm({ ...blank, submission_id: crypto.randomUUID() })
     setModal(true)
   }
   const close = () => {
@@ -80,16 +81,8 @@ export default function FarmerDoctorsPage() {
     setError('')
     setNotice('')
     try {
-      if (form.selection_mode === 'MANUAL') {
-        const latestDoctorsResponse = await getApprovedDoctors()
-        const latestDoctors = list(latestDoctorsResponse).filter((doctor) => doctor.is_available === true)
-        setDoctors(latestDoctors)
-        if (!latestDoctors.some((doctor) => doctor.id === form.doctor_id)) {
-          setError('The selected doctor is no longer available. Please choose another doctor.')
-          return
-        }
-      }
-      await submitHealthRequest({
+      const { data } = await submitHealthRequest({
+        submission_id: form.submission_id,
         selection_mode: form.selection_mode,
         doctor_id: form.selection_mode === 'MANUAL' ? form.doctor_id : null,
         animal_id: form.animal_id,
@@ -97,7 +90,7 @@ export default function FarmerDoctorsPage() {
         request_description: form.request_description.trim(),
       })
       close()
-      setNotice('Your service request was submitted.')
+      setNotice(data.status === 'UNAVAILABLE' ? 'No eligible Doctor is available. No offer was sent.' : 'Request saved. Current status ' + data.status)
       await load()
     } catch (requestError) {
       setError(errorText(requestError))
@@ -147,7 +140,7 @@ export default function FarmerDoctorsPage() {
       </section>
 
       <section className="rounded-xl border bg-white">
-        <div className="border-b p-5"><h2 className="font-semibold">My Doctor Requests</h2></div>
+        <div className="border-b p-5"><h2 className="font-semibold">My Doctor Requests</h2><button className="text-sm text-green-800 underline" onClick={load}>Refresh status</button></div>
         {loading ? <p className="p-5 text-sm text-gray-500">Loading requests…</p>
           : requests.length ? <div className="overflow-x-auto">
             <table className="w-full min-w-[700px] text-left text-sm">
@@ -156,10 +149,10 @@ export default function FarmerDoctorsPage() {
               </tr></thead>
               <tbody>{requests.map((request) => (
                 <tr key={request.id} className="border-t">
-                  <td className="p-4">{new Date(request.requested_at).toLocaleDateString()}</td>
+                  <td className="p-4">{new Date(request.requested_at).toLocaleDateString()}<p className="text-xs" title={request.id}>{request.id.slice(0,8)}</p></td>
                   <td className="p-4">{request.animal_tag ?? animalsById.get(request.animal_id)?.tag_number ?? '—'}</td>
                   <td className="max-w-sm p-4">{request.request_description || '—'}</td>
-                  <td className="p-4">{request.doctor_name || (request.selection_mode === 'AUTO' ? 'Auto selection · awaiting acceptance' : 'Awaiting assignment')}{request.doctor_specialization && <p className="text-xs text-gray-500">{request.doctor_specialization}{request.doctor_experience_years != null ? ` · ${request.doctor_experience_years} yrs` : ''}</p>}</td>
+                  <td className="p-4">{request.doctor_name || (request.status === 'PENDING' ? 'Awaiting acceptance' : 'Unassigned')}{request.doctor_specialization && <p className="text-xs text-gray-500">{request.doctor_specialization}{request.doctor_experience_years != null ? ` · ${request.doctor_experience_years} yrs` : ''}</p>}</td>
                   <td className="p-4"><span className={`rounded-full px-3 py-1 text-xs ${statusClass(request.status)}`}>{request.status}</span></td>
                 </tr>
               ))}</tbody>
@@ -169,6 +162,8 @@ export default function FarmerDoctorsPage() {
 
       <CommonModal isOpen={modal} onClose={close} title="Send Animal Health Request">
         <form onSubmit={submit} className="space-y-4">
+          {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+          <p className="text-xs text-gray-600">The offered Doctor sees your description. Leave personal contact details out.</p>
           <div className="space-y-3">
             <p className="text-sm font-medium">Doctor selection</p>
             <div className="flex flex-wrap gap-2">
@@ -183,12 +178,12 @@ export default function FarmerDoctorsPage() {
                 </select>
                 {!doctors.length && <p className="mt-1 text-xs text-amber-700">{noDoctorsMessage}</p>}
               </label>
-              : <p className="rounded-lg bg-green-50 p-3 text-sm text-green-800">Your request will be offered to available approved doctors. The first doctor to accept will be assigned.</p>}
+              : <p className="rounded-lg bg-green-50 p-3 text-sm text-green-800">One available Doctor receives the offer at a time, starting with the nearest by straight-line distance. Save your farm coordinates first.</p>}
           </div>
           <label className="block text-sm font-medium">Animal
             <select required name="animal_id" value={form.animal_id} onChange={change} className={input}>
               <option value="">Select an animal</option>
-              {animals.map((animal) => <option key={animal.id} value={animal.id}>{animal.tag_number} · {animal.animal_type}</option>)}
+              {animals.map((animal) => <option disabled={['SOLD', 'DECEASED'].includes(animal.status)} key={animal.id} value={animal.id}>{animal.tag_number} · {animal.animal_type}</option>)}
             </select>
           </label>
           <label className="block text-sm font-medium">Priority

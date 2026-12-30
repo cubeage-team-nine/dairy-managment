@@ -86,13 +86,13 @@ export default function DoctorDashboardPage() {
   ]
 
   return (
-    <div className="min-h-screen bg-[#f7f8f3] p-6 text-gray-800">
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <div className="min-w-0 text-foreground">
+      <header className="dairy-hero mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">
+          <h1 className="text-2xl font-bold">
             Welcome, {doctor.full_name || 'Doctor'}
           </h1>
-          <p className="mt-0.5 text-sm text-gray-500">
+          <p className="mt-0.5 text-sm text-green-100">
             {[doctor.qualification, doctor.specialization].filter(Boolean).join(' · ') || 'Doctor Dashboard'}
           </p>
         </div>

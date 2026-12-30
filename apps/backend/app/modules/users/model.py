@@ -1,8 +1,17 @@
-from sqlalchemy import Boolean, Enum, Index, String
+from datetime import datetime
+
+from sqlalchemy import DateTime, Boolean, Enum, Index, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.constants import AccountStatus, UserRole
 from app.database.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
+
+
+class RevokedSession(Base):
+    __tablename__ = "revoked_sessions"
+
+    fingerprint: Mapped[str] = mapped_column(String(64), primary_key=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
 
 
 class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):

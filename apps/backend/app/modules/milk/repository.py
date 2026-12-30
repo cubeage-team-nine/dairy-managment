@@ -1,11 +1,34 @@
 from datetime import date
 
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.core.constants import AnimalStatus
+from app.core.exceptions import ConflictError
 from app.modules.animals.model import Animal
 from app.modules.farms.model import Farm
 from app.modules.milk.model import MilkRecord
 from app.modules.pans.model import Pan
+
+
+def insert_submission(db: Session, record_data: dict):
+    # Core INSERT bypasses the ORM activity guard.
+    if record_data.get("animal_id"):
+        animal = db.get(Animal, record_data["animal_id"], with_for_update=True, populate_existing=True)
+        if animal is None or animal.status != AnimalStatus.ACTIVE or animal.pan.farm_id != record_data["farm_id"]:
+            if db.get(MilkRecord, record_data["id"]) is not None:
+                return None  # Existing submission is checked by the caller.
+            raise ConflictError("Choose an active animal in this farm.")
+    # The primary key arbitrates simultaneous retries, even across API workers.
+    statement = (
+        insert(MilkRecord)
+        .values(**record_data)
+        .on_conflict_do_nothing(index_elements=[MilkRecord.id])
+        .returning(MilkRecord)
+    )
+    record = db.scalar(statement)
+    db.commit()
+    return record
 
 
 def create_milk_record(db: Session, record_data: dict):

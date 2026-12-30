@@ -75,8 +75,8 @@ export default function AdminReportsPage() {
     { title: 'Records', value: totals.records ?? 0, subtitle: 'Matching saved database records', icon: FileText },
     ...(reportType === 'milk' || reportType === 'finance'
       ? [
-          { title: 'Milk Quantity (L)', value: numberFormat.format(totals.milk_quantity ?? 0), subtitle: 'Recorded production', icon: FileText },
-          { title: 'Milk Income', value: `₹ ${numberFormat.format(totals.milk_income ?? 0)}`, subtitle: 'From existing milk values', icon: FileText },
+          { title: 'Milk Quantity (L)', value: numberFormat.format(totals.milk_quantity ?? 0), subtitle: reportType === 'finance' ? 'Supplied litres' : 'Recorded production', icon: FileText },
+          { title: 'Milk Income', value: `₹ ${numberFormat.format(totals.milk_income ?? 0)}`, subtitle: 'Recognized on supply', icon: FileText },
         ]
       : reportType === 'feed'
         ? [{
@@ -92,7 +92,7 @@ export default function AdminReportsPage() {
   ]
 
   return (
-    <main className="min-h-screen space-y-6 bg-[#f7f8f3] p-5 text-gray-800 md:p-8">
+    <main className="space-y-4 bg-[#f7f8f3] p-3 text-gray-800 md:p-4">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div><h1 className="text-2xl font-semibold">Admin Reports</h1><p className="mt-1 text-sm text-gray-500">Build reports from records stored across registered farms.</p></div>
         <button type="button" onClick={exportCsv} disabled={!report?.items?.length} className="flex items-center gap-2 rounded-lg bg-green-800 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"><Download size={16} /> Export CSV</button>
@@ -110,7 +110,7 @@ export default function AdminReportsPage() {
       </section>
 
       {error && <div role="alert" className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><AlertCircle size={16} />{error}</div>}
-      {reportType === 'finance' && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">Finance uses recorded milk income. Expense and profit data are unavailable because the existing database has no expense or transaction model.</p>}
+      {reportType === 'finance' && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">Admin finance monitoring covers recorded milk supply income, center receipts, and outstanding balances across farms. Farm-level expenses and Profit &amp; Loss remain scoped to each Farmer account.</p>}
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {cards.map((card) => <StatCard key={card.title} {...card} />)}

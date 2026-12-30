@@ -1,4 +1,7 @@
 import uuid
+from datetime import date
+from app.core.constants import AnimalStatus, Gender
+from app.core.exceptions import ConflictError
 
 from sqlalchemy.orm import Session
 
@@ -50,6 +53,22 @@ def get_farmer_breeding_records(
     return {"items": [_record_data(record, tag) for record, tag in rows]}
 
 
+def validate_event(db, animal, changes, prior=None):
+    db.refresh(animal, with_for_update=True)
+    groups = {"COW": {"MILKING_COW", "DRY_COW", "HEIFER"},
+              "BUFFALO": {"MILKING_BUFFALO", "DRY_BUFFALO", "PADI"}}
+    if (animal.status != AnimalStatus.ACTIVE or animal.gender != Gender.FEMALE
+            or animal.category not in groups.get(animal.animal_type.upper(), set())):
+        raise ConflictError("Select an active female cow or buffalo outside the calf categories.")
+    dates = [changes.get(key, getattr(prior, key, None))
+             for key in ("ai_date", "pregnancy_confirmation_date", "calving_date")]
+    for day in dates:
+        if day and (day > date.today() or (animal.date_of_birth and day < animal.date_of_birth)):
+            raise ConflictError("Recorded dates must be on or after birth and no later than today.")
+    if dates[0] and dates[1] and dates[1] < dates[0]:
+        raise ConflictError("Confirmation cannot precede the insemination for this event.")
+
+
 def create_farmer_breeding_record(
     db: Session,
     user_id: uuid.UUID,
@@ -65,6 +84,7 @@ def create_farmer_breeding_record(
     if animal is None:
         raise NotFoundError("Animal not found.")
 
+    validate_event(db, animal, record_data)
     record = repository.create_breeding_record(
         db=db,
         animal_id=animal_id,
@@ -97,6 +117,8 @@ def update_farmer_breeding_record(
     update_data: dict,
 ):
     record, animal_tag = _get_owned_record(db, user_id, record_id)
+    db.refresh(record, with_for_update=True)
+    validate_event(db, record.animal, update_data, record)
     updated = repository.update_breeding_record(
         db=db,
         record=record,

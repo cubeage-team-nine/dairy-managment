@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 ExpenseCategory = Literal[
     "Animal Feed",
+    "Labor",
     "Medicines",
     "Veterinary Services",
     "Animal Purchase",
@@ -21,7 +22,15 @@ ExpenseCategory = Literal[
 ]
 
 
+class Reversal(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    reversal_date: date
+    reversal_reason: str = Field(min_length=1, max_length=500)
+
+
 class FarmExpenseCreate(BaseModel):
+    submission_id: uuid.UUID
+    farm_id: uuid.UUID | None = None
     model_config = ConfigDict(extra="forbid")
 
     title: str = Field(min_length=1, max_length=150)
@@ -73,6 +82,9 @@ class FarmExpenseUpdate(BaseModel):
 
 
 class FarmExpenseResponse(BaseModel):
+    farm_id: uuid.UUID | None = None
+    reversal_date: date | None = None
+    reversal_reason: str | None = None
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID

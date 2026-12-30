@@ -53,5 +53,10 @@ def update_milk_center(db: Session, center: MilkCenter, data: dict) -> MilkCente
 
 
 def delete_milk_center(db: Session, center: MilkCenter) -> None:
+    from app.modules.milk.model import MilkSupply
+    from app.core.exceptions import ConflictError
+    db.refresh(center, with_for_update=True)
+    if db.query(MilkSupply.id).filter_by(center_id=center.id).first():
+        raise ConflictError("This center has supply history. Deactivate it instead.")
     db.delete(center)
     db.commit()

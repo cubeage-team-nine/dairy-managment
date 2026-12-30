@@ -143,13 +143,13 @@ export default function AdminDashboardPage() {
   const statusLabel = { ACTIVE: 'Active', INACTIVE: 'Inactive', SUSPENDED: 'Suspended', APPROVED: 'Approved', PENDING: 'Pending', REJECTED: 'Rejected' }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6 space-y-6">
+    <div className="min-w-0 space-y-4">
 
       {/* ── Header ─────────────────────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="dairy-hero flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">Admin Dashboard</h1>
-          <p className="text-gray-500 text-sm">GauVikas Dairy Management – live database statistics</p>
+          <h1 className="text-2xl font-bold">Admin Dashboard</h1>
+          <p className="text-green-100 text-sm">GauVikas Dairy Management – live database statistics</p>
         </div>
         <button
           type="button"
@@ -186,16 +186,16 @@ export default function AdminDashboardPage() {
       {/* ── Charts ─────────────────────────────────────────────────────────── */}
       {!loading && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          <div className="lg:col-span-2 bg-white p-5 rounded-xl shadow-sm">
+          <div className="dairy-metric min-w-0 lg:col-span-2">
             <h2 className="font-semibold text-lg mb-4">Monthly Milk Production (L)</h2>
             {d?.monthly_milk_production?.length ? (
-              <ResponsiveContainer width="100%" height={280}>
+              <ResponsiveContainer width="100%" minWidth={0} height={240} debounce={30}>
                 <BarChart data={d.monthly_milk_production}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="month" tick={{ fontSize: 12 }} />
                   <YAxis tick={{ fontSize: 12 }} />
                   <Tooltip formatter={(v) => [`${v} L`, 'Milk']} />
-                  <Bar dataKey="milk" fill="#16A34A" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="milk" fill="#2E7D32" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             ) : (
@@ -203,12 +203,12 @@ export default function AdminDashboardPage() {
             )}
           </div>
 
-          <div className="bg-white p-5 rounded-xl shadow-sm">
+          <div className="dairy-metric min-w-0">
             <h2 className="font-semibold text-lg mb-4">Farmer Account Status</h2>
             {farmerStatusData.some((item) => item.value > 0) ? (
-              <ResponsiveContainer width="100%" height={280}>
+              <ResponsiveContainer width="100%" minWidth={0} height={240} debounce={30}>
                 <PieChart>
-                  <Pie data={farmerStatusData} dataKey="value" nameKey="name" outerRadius={90} label>
+                  <Pie data={farmerStatusData} dataKey="value" nameKey="name" outerRadius="72%">
                     {farmerStatusData.map((_, i) => (
                       <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
                     ))}

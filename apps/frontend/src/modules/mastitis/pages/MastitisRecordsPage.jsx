@@ -1,3 +1,5 @@
+import { RecordFields, RecordHistory } from '../../health/RecordFields'
+import { formError } from '../../auth/formErrors'
 import { useEffect, useMemo, useState } from 'react'
 import { Plus, Search, HeartPulse, Syringe, CalendarDays } from 'lucide-react'
 import StatCard from '../../../components/common/StatCard'
@@ -8,23 +10,18 @@ import TableEmptyState from '../../../components/tables/TableEmptyState'
 import { getAnimals } from '../../animals/animals.service'
 import {
   createMastitisRecord,
-  deleteMastitisRecord,
   getMastitisRecords,
   updateMastitisRecord,
 } from '../mastitis.service'
 
 const blank = {
   animal_id: '',
-  test_date: new Date().toISOString().slice(0, 10),
-  test_name: '',
-  result: '',
-  treatment: '',
-  recovery_date: '',
+  observed_date: '', symptoms: '', affected_quarter: '', test_date: '', test_name: '', result: '',
   follow_up_date: '',
 }
 const input = 'mt-1 w-full rounded-lg border p-2.5 text-sm outline-none focus:border-emerald-500'
 const list = (response) => response?.data?.items ?? response?.data ?? []
-const errorText = (error) => error.response?.data?.detail || 'Unable to complete the request.'
+const errorText = error => formError(error, 'Unable to complete the request.')
 
 export default function MastitisRecords() {
   const [records, setRecords] = useState([])
@@ -77,36 +74,23 @@ export default function MastitisRecords() {
   }
   const openEdit = (record) => {
     setEditId(record.id)
-    setForm({
-      animal_id: record.animal_id,
-      test_date: record.test_date,
-      test_name: record.test_name ?? '',
-      result: record.result ?? '',
-      treatment: record.treatment ?? '',
-      recovery_date: record.recovery_date ?? '',
-      follow_up_date: record.follow_up_date ?? '',
-    })
+    setForm(Object.fromEntries(Object.keys(blank).map(key => [key, record[key] ?? ''])))
     setModal('form')
   }
   const change = (event) =>
-    setForm((current) => ({ ...current, [event.target.name]: event.target.value }))
+    setForm((current) => ({ ...current, ...(event.target.name === "animal_id" ? { previous_id: "" } : {}), [event.target.name]: event.target.value }))
 
   const save = async (event) => {
     event.preventDefault()
     setSaving(true)
     setError('')
-    const payload = {
-      ...form,
-      test_name: form.test_name || null,
-      result: form.result || null,
-      treatment: form.treatment || null,
-      recovery_date: form.recovery_date || null,
-      follow_up_date: form.follow_up_date || null,
-    }
+    const payload = Object.fromEntries(Object.entries(form).map(([key, value]) => [key, value === '' ? null : value]))
     try {
       if (editId) {
         const update = { ...payload }
         delete update.animal_id
+        delete update.previous_id
+        delete update.recurrence
         await updateMastitisRecord(editId, update)
       } else {
         await createMastitisRecord(payload)
@@ -119,40 +103,21 @@ export default function MastitisRecords() {
       setSaving(false)
     }
   }
-  const remove = async (id) => {
-    if (!window.confirm('Delete this mastitis record?')) return
-    try {
-      await deleteMastitisRecord(id)
-      await load()
-    } catch (requestError) {
-      setError(errorText(requestError))
-    }
-  }
-
   const columns = [
     { key: 'animal_tag', label: 'ANIMAL ID', render: (record) =>
       animalsById.get(record.animal_id)?.tag_number ?? record.animal_tag ?? '—' },
-    { key: 'test_date', label: 'DATE' },
+    { key: 'test_date', label: 'DATE', render: r => r.observed_date || r.test_date },
+    { key: 'status', label: 'STATUS', render: r => (r.recurrence ? 'Recurrence ? ' : '') + r.status },
     { key: 'test_name', label: 'TEST', render: (record) => record.test_name || '—' },
     { key: 'result', label: 'RESULT', render: (record) => record.result || '—' },
     { key: 'treatment', label: 'TREATMENT', render: (record) => record.treatment || '—' },
     { key: 'follow_up_date', label: 'FOLLOW-UP', render: (record) => record.follow_up_date || '—' },
     { key: 'actions', label: 'ACTIONS', render: (record) => (
-      <TableActions
-        onEdit={() => openEdit(record)}
+      !record.can_edit ? <button onClick={() => { setViewRecord(record); setModal("view") }}>View</button> : <TableActions
+        onEdit={record.can_edit ? () => openEdit(record) : undefined}
         onView={() => { setViewRecord(record); setModal('view') }}
-        onDelete={() => remove(record.id)}
       />
     ) },
-  ]
-
-  const fieldRows = [
-    ['test_date', 'Test Date', 'date'],
-    ['test_name', 'Test Name', 'text'],
-    ['result', 'Result', 'text'],
-    ['treatment', 'Treatment', 'text'],
-    ['recovery_date', 'Recovery Date', 'date'],
-    ['follow_up_date', 'Follow-up Date', 'date'],
   ]
 
   return (
@@ -171,7 +136,7 @@ export default function MastitisRecords() {
         <StatCard title="Total Records" value={records.length} subtitle="Saved mastitis records" icon={HeartPulse} />
         <StatCard title="Recorded Results" value={records.filter((record) => record.result).length} subtitle="Records with a test result" icon={Syringe} />
         <StatCard title="Follow-ups" value={records.filter((record) => record.follow_up_date).length} subtitle="Records with follow-up dates" icon={CalendarDays} />
-        <StatCard title="This Month" value={records.filter((record) => record.test_date?.slice(0, 7) === thisMonth).length} subtitle="Records this month" icon={CalendarDays} />
+        <StatCard title="This Month" value={records.filter((record) => (record.observed_date || record.test_date)?.slice(0, 7) === thisMonth).length} subtitle="Records this month" icon={CalendarDays} />
       </div>
       <section className="overflow-hidden rounded-xl border bg-white">
         <div className="border-b p-4">
@@ -189,18 +154,16 @@ export default function MastitisRecords() {
 
       <CommonModal isOpen={modal === 'form'} onClose={close} title={editId ? 'Edit Record' : 'Add Mastitis Record'}>
         <form onSubmit={save} className="space-y-4">
+          {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {!editId && <label className="text-sm font-medium text-gray-700">Animal
               <select required name="animal_id" value={form.animal_id} onChange={change} className={input}>
                 <option value="">Select animal</option>
-                {animals.map((animal) => <option key={animal.id} value={animal.id}>{animal.tag_number} · {animal.animal_type}</option>)}
+                {animals.map((animal) => <option disabled={['SOLD', 'DECEASED'].includes(animal.status)} key={animal.id} value={animal.id}>{animal.tag_number} · {animal.animal_type}</option>)}
               </select>
             </label>}
-            {fieldRows.map(([name, label, type]) => (
-              <label key={name} className="text-sm font-medium text-gray-700">{label}
-                <input required={name === 'test_date'} name={name} type={type} value={form[name]} onChange={change} className={input} />
-              </label>
-            ))}
+            <RecordFields mastitis form={form} setForm={setForm} records={records} editing={editId}/>
+            <label className="text-sm">Follow-up date<input name="follow_up_date" type="date" className={input} value={form.follow_up_date} onChange={change}/></label>
           </div>
           <div className="flex justify-end gap-3 border-t pt-4">
             <button type="button" onClick={close} className="rounded-lg border px-4 py-2 text-sm">Cancel</button>
@@ -209,10 +172,7 @@ export default function MastitisRecords() {
         </form>
       </CommonModal>
       <CommonModal isOpen={modal === 'view'} onClose={close} title="View Mastitis Record">
-        {viewRecord && <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <p className="text-sm">Animal: {animalsById.get(viewRecord.animal_id)?.tag_number ?? viewRecord.animal_tag}</p>
-          {fieldRows.map(([name, label]) => <div key={name}><p className="text-xs text-gray-500">{label}</p><p className="text-sm">{viewRecord[name] || '—'}</p></div>)}
-        </div>}
+        {viewRecord && <RecordHistory record={viewRecord}/>}
       </CommonModal>
     </div>
   )

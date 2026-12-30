@@ -1,6 +1,11 @@
+import { t } from '../../access/language'
 
+import { Link } from 'react-router-dom'
+import { useAuth } from '../../../core/hooks/useAuth.js'
+import RoutePath from '../../../core/constants/routes.constant.js'
+import { formError } from '../../auth/formErrors.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Search, Bell, X, Upload, Trash2, Plus, Pencil, LoaderCircle, MapPin } from 'lucide-react'
+import { X, Upload, Archive, Trash2, Plus, Pencil, LoaderCircle, MapPin } from 'lucide-react'
 import {
   createFarm,
   deleteFarmPhoto,
@@ -10,7 +15,7 @@ import {
   updateFarm,
   uploadFarmPhotos,
 } from '../farms.service.js'
-import { createPan, deletePan, getPans, updatePan } from '../../pans/pans.service.js'
+import { createPan, archivePan, getPans, updatePan } from '../../pans/pans.service.js'
 
 const MAX_PHOTO_SIZE = 10 * 1024 * 1024
 const MAX_PHOTO_BATCH_SIZE = 50 * 1024 * 1024
@@ -53,10 +58,10 @@ const getFarmForm = (farm) => ({
 })
 
 export default function FarmsPage() {
+  const { user, updateUser } = useAuth()
   const [farm, setFarm] = useState(null)
   const [farms, setFarms] = useState([])
   const [editingFarm, setEditingFarm] = useState(null)
-  const [farmerName, setFarmerName] = useState('Farmer')
   const [form, setForm] = useState({})
   const [editing, setEditing] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -155,7 +160,8 @@ export default function FarmsPage() {
     }
   }, [editing, penModalOpen])
 
-  const loadFarms = async () => {
+  const farmKey = user?.id ? `selectedFarm:${user.id}` : null
+  const loadFarms = useCallback(async () => {
     setLoading(true)
     setError('')
 
@@ -166,13 +172,13 @@ export default function FarmsPage() {
         ? data
         : data.items ?? []
 
-      setFarmerName(data.farmer_name || 'Farmer')
 
-      const firstFarm = list[0] || null
+      const savedId = farmKey && localStorage.getItem(farmKey)
+      const selected = list.find((item) => item.id === savedId) ?? list[0] ?? null
 
       setFarms(list)
-      setFarm(firstFarm)
-      setForm(getFarmForm(firstFarm))
+      setFarm(selected)
+      setForm(getFarmForm(selected))
     } catch (err) {
       setError(
         err.response?.data?.detail ||
@@ -181,11 +187,15 @@ export default function FarmsPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [farmKey])
 
   useEffect(() => {
     loadFarms()
-  }, [])
+  }, [loadFarms])
+
+  useEffect(() => {
+    if (farmKey && farm?.id) localStorage.setItem(farmKey, farm.id)
+  }, [farmKey, farm?.id])
 
   useEffect(() => {
     refreshGallery(farm?.id)
@@ -394,16 +404,16 @@ export default function FarmsPage() {
     }
   }
 
-  const removePen = async (pen) => {
-    if (!window.confirm(`Delete pen "${pen.name}"? Pens with assigned animals cannot be deleted.`)) return
+  const archivePen = async (pen) => {
+    if (!window.confirm(`Archive pen "${pen.name}"? History will remain available.`)) return
     setPenError('')
     setPenSuccess('')
     try {
-      await deletePan(pen.id)
-      setPens((current) => current.filter((item) => item.id !== pen.id))
-      setPenSuccess('Pen deleted.')
+      await archivePan(pen.id)
+      setPens((current) => current.map(item => item.id === pen.id ? { ...item, archived: true } : item))
+      setPenSuccess('Pen archived.')
     } catch (err) {
-      setPenError(err.response?.data?.detail || 'Unable to delete pen.')
+      setPenError(err.response?.data?.detail || 'Unable to archive pen.')
     }
   }
 
@@ -465,6 +475,7 @@ export default function FarmsPage() {
         ? await updateFarm(editingFarm.id, payload)
         : await createFarm(payload)
 
+      if (!editingFarm && user?.has_farm === false) updateUser({ ...user, has_farm: true })
       setFarm(data)
       setFarms((currentFarms) =>
         editingFarm?.id
@@ -481,8 +492,7 @@ export default function FarmsPage() {
       setEditing(false)
     } catch (err) {
       setError(
-        err.response?.data?.detail ||
-        (editingFarm?.id
+        formError(err, editingFarm?.id
           ? 'Unable to update farm details.'
           : 'Unable to create farm.')
       )
@@ -505,29 +515,19 @@ export default function FarmsPage() {
         }
       `}</style>
 
-      <header className="no-print flex h-[65px] items-center justify-between border-b bg-white px-5">
-        <h1 className="text-xl font-bold">My Farm</h1>
-
-        <div className="flex items-center gap-5">
-          <div className="flex items-center gap-2 rounded-lg border bg-[#faf8f5] px-3 py-2">
-            <Search size={17} />
-            <input
-              placeholder="Search animals, tasks, guides..."
-              className="w-44 bg-transparent text-xs outline-none"
-            />
-          </div>
-
-          <Bell size={20} />
-
-          <span className="text-sm font-medium">
-            {farmerName}
-          </span>
-        </div>
+      <header className="no-print px-3 py-2 sm:px-5">
+        <h1 className="text-xl font-bold">{t("My Farm")}</h1>
       </header>
 
-      <main className="farm-layout grid grid-cols-1 items-start gap-4 p-4 sm:p-5 lg:grid-cols-2">
+      <main className="farm-layout grid min-w-0 grid-cols-1 items-start gap-4 p-0 sm:p-3 xl:grid-cols-2">
         <div className="min-w-0 space-y-4">
 
+          {!loading && !error && !farms.length && (
+            <section className="rounded-xl border border-green-100 bg-white p-5 text-sm">
+              <h2 className="mb-2 font-semibold">Set up your first farm</h2>
+              <p>Review your <Link className="text-green-800 underline" to={RoutePath.PROFILE}>personal profile</Link>, then choose Add Farm to register your farm (Gota).</p>
+            </section>
+          )}
           {/* Farm Details */}
           <section className="min-w-0 rounded-xl border border-[#e8e1da] bg-white p-5 shadow-sm">
             <div className="mb-5 flex flex-wrap items-center gap-3">
@@ -578,7 +578,7 @@ export default function FarmsPage() {
                       onClick={() => openPenModal()}
                       className="inline-flex items-center gap-1 rounded-lg border border-[#347356] px-4 py-2 text-xs font-semibold text-[#347356] disabled:opacity-50"
                     >
-                      <Plus size={14} /> Add Pen
+                      <Plus size={14} /> {t("Add Pen")}
                     </button>
                   </>
                 )}
@@ -596,7 +596,7 @@ export default function FarmsPage() {
 
             {error && (
               <p className="mb-3 text-sm text-red-600">
-                {error}
+                {t(error)}
               </p>
             )}
 
@@ -624,7 +624,7 @@ export default function FarmsPage() {
                 ].map(([label, value]) => (
                   <div key={label} className="min-w-0">
                     <p className="mb-1 text-[10px] text-stone-400">
-                      {label}
+                      {t(label)}
                     </p>
                     <p className="break-words text-sm leading-5 text-stone-700">
                       {value || '—'}
@@ -639,12 +639,12 @@ export default function FarmsPage() {
           <section className="min-w-0 rounded-xl border border-[#e8e1da] bg-white p-5 shadow-sm">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-bold">Pens</h2>
+                <h2 className="text-base font-bold">{t("Pens")}</h2>
                 <p className="mt-1 text-xs text-stone-500">Manage pens for this farm and assign animals during registration.</p>
               </div>
             </div>
 
-            {penError && <p className="mb-3 text-sm text-red-600" role="alert">{penError}</p>}
+            {penError && <p className="mb-3 text-sm text-red-600" role="alert">{t(penError)}</p>}
             {penSuccess && <p className="mb-3 text-sm text-green-700" role="status">{penSuccess}</p>}
             {pensLoading ? (
               <p className="text-sm text-stone-500">Loading pens...</p>
@@ -664,16 +664,17 @@ export default function FarmsPage() {
                         </p>
                       </div>
                       <div className="flex shrink-0 gap-1">
+                        {pen.archived ? <span className="text-xs text-stone-500">{t("Archived")}</span> : <>
                         <button type="button" onClick={() => openPenModal(pen)} aria-label={`Edit ${pen.name}`} className="rounded-md border p-2 text-[#347356] hover:bg-green-50">
                           <Pencil size={14} />
                         </button>
-                        <button type="button" onClick={() => removePen(pen)} aria-label={`Delete ${pen.name}`} className="rounded-md border p-2 text-red-600 hover:bg-red-50">
-                          <Trash2 size={14} />
-                        </button>
+                        <button type="button" onClick={() => archivePen(pen)} aria-label={`Archive ${pen.name}`} className="rounded-md border p-2 text-red-600 hover:bg-red-50">
+                          <Archive size={14} />
+                        </button></>}
                       </div>
                     </div>
                     <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-stone-600">
-                      <p>Capacity: {pen.max_animal_capacity ?? '—'}</p>
+                      <p>Active animals {pen.active_count} / Capacity: {pen.max_animal_capacity ?? '—'}</p>
                       <p>Location: {pen.location || '—'}</p>
                     </div>
                     {pen.description && <p className="mt-2 text-xs text-stone-500">{pen.description}</p>}
@@ -730,7 +731,7 @@ export default function FarmsPage() {
                 </g>
               </svg>
               <div className="absolute left-4 top-4 max-w-[min(80%,22rem)] rounded-xl border border-white/80 bg-white/95 px-4 py-3 shadow-lg backdrop-blur-sm sm:left-6 sm:top-6">
-                <p className="text-[10px] font-semibold uppercase tracking-[.18em] text-green-700">Farm location</p>
+                <p className="text-[10px] font-semibold uppercase tracking-[.18em] text-green-700">{t("Farm location")}</p>
                 <p className="mt-1 truncate text-base font-bold text-stone-800">{farm?.name || 'Farm not added'}</p>
                 {farm?.latitude != null && farm?.longitude != null ? (
                   <p className="mt-1 text-xs text-stone-600">{farm.latitude}, {farm.longitude}</p>
@@ -747,7 +748,7 @@ export default function FarmsPage() {
         </section>
 
         {/* Farm Infrastructure Gallery */}
-        <section className="min-w-0 rounded-xl border border-[#e8e1da] bg-white p-5 shadow-sm lg:col-span-2">
+        <section className="min-w-0 rounded-xl border border-[#e8e1da] bg-white p-5 shadow-sm xl:col-span-2">
           <h2 className="mb-4 text-base font-bold">
             Farm Photos Gallery
           </h2>
@@ -820,7 +821,7 @@ export default function FarmsPage() {
             >
               <div className="flex flex-none items-center justify-between border-b px-6 py-4">
                 <h2 className="text-xl font-bold">
-                  {editingFarm ? 'Edit Farm Details' : 'Add Farm Details'}
+                  {editingFarm ? 'Edit Farm Details' : t('Add Farm Details')}
                 </h2>
 
                 <button
@@ -837,7 +838,7 @@ export default function FarmsPage() {
               <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-6 py-4">
                 {error && (
                   <p className="text-sm text-red-600" role="alert">
-                    {error}
+                    {t(error)}
                   </p>
                 )}
 
@@ -846,7 +847,7 @@ export default function FarmsPage() {
                     key={key}
                     className="block text-sm font-medium"
                   >
-                    {label}
+                    {t(label)}
 
                     <input
                       name={key}
@@ -992,9 +993,9 @@ export default function FarmsPage() {
                   className="rounded-lg bg-green-700 px-4 py-2 text-white disabled:opacity-50"
                 >
                   {saving
-                    ? 'Saving...'
+                    ? t('Saving...')
                     : editingFarm
-                      ? 'Save Changes'
+                      ? t('Save Changes')
                       : 'Create Farm'}
                 </button>
               </div>
@@ -1011,7 +1012,7 @@ export default function FarmsPage() {
               className="my-auto w-full max-w-xl rounded-xl bg-white shadow-xl"
             >
               <div className="flex items-center justify-between border-b px-6 py-4">
-                <h2 className="text-xl font-bold">{editingPen ? 'Edit Pen' : 'Add Pen'}</h2>
+                <h2 className="text-xl font-bold">{editingPen ? 'Edit Pen' : t('Add Pen')}</h2>
                 <button
                   type="button"
                   onClick={() => setPenModalOpen(false)}
@@ -1023,30 +1024,31 @@ export default function FarmsPage() {
                 </button>
               </div>
               <div className="grid gap-4 px-6 py-5 sm:grid-cols-2">
-                {penError && <p className="sm:col-span-2 text-sm text-red-600" role="alert">{penError}</p>}
-                <label className="text-sm font-medium">Pen Name
+                {penError && <p className="sm:col-span-2 text-sm text-red-600" role="alert">{t(penError)}</p>}
+                <label className="text-sm font-medium">{t("Pen Name")}
                   <input required maxLength={100} value={penForm.name} onChange={(event) => setPenForm((current) => ({ ...current, name: event.target.value }))} className="mt-1 w-full rounded-lg border p-2.5" />
                 </label>
-                <label className="text-sm font-medium">Pen Number
+                <label className="text-sm font-medium">{t("Pen Number")}
                   <input required maxLength={100} value={penForm.pen_number} onChange={(event) => setPenForm((current) => ({ ...current, pen_number: event.target.value }))} className="mt-1 w-full rounded-lg border p-2.5" />
                 </label>
-                <label className="text-sm font-medium">Pen Type
-                  <input required maxLength={100} value={penForm.pen_type} onChange={(event) => setPenForm((current) => ({ ...current, pen_type: event.target.value }))} className="mt-1 w-full rounded-lg border p-2.5" />
+                <label className="text-sm font-medium">{t("Pen Type")}
+                  <datalist id="penTypes">{['Milking cows', 'Milking buffaloes', 'Dry animals', 'Calves / padas', 'Heifers / young females', 'Isolation', 'Mixed'].map(label => <option key={label} value={label} />)}</datalist>
+                  <input list="penTypes" required maxLength={100} value={penForm.pen_type} onChange={(event) => setPenForm((current) => ({ ...current, pen_type: event.target.value }))} className="mt-1 w-full rounded-lg border p-2.5" />
                 </label>
-                <label className="text-sm font-medium">Maximum Animal Capacity
+                <label className="text-sm font-medium">{t("Maximum Animal Capacity")}
                   <input required type="number" min="1" step="1" value={penForm.max_animal_capacity} onChange={(event) => setPenForm((current) => ({ ...current, max_animal_capacity: event.target.value }))} className="mt-1 w-full rounded-lg border p-2.5" />
                 </label>
-                <label className="text-sm font-medium sm:col-span-2">Location
+                <label className="text-sm font-medium sm:col-span-2">{t("Location")}
                   <input value={penForm.location} onChange={(event) => setPenForm((current) => ({ ...current, location: event.target.value }))} className="mt-1 w-full rounded-lg border p-2.5" />
                 </label>
-                <label className="text-sm font-medium sm:col-span-2">Description
+                <label className="text-sm font-medium sm:col-span-2">{t("Description")}
                   <textarea rows={3} value={penForm.description} onChange={(event) => setPenForm((current) => ({ ...current, description: event.target.value }))} className="mt-1 w-full rounded-lg border p-2.5" />
                 </label>
               </div>
               <div className="flex justify-end gap-3 border-t bg-white p-4">
-                <button type="button" onClick={() => setPenModalOpen(false)} disabled={penSaving} className="rounded-lg border px-4 py-2 disabled:opacity-50">Cancel</button>
+                <button type="button" onClick={() => setPenModalOpen(false)} disabled={penSaving} className="rounded-lg border px-4 py-2 disabled:opacity-50">{t("Cancel")}</button>
                 <button type="submit" disabled={penSaving} className="rounded-lg bg-green-700 px-4 py-2 text-white disabled:opacity-50">
-                  {penSaving ? 'Saving...' : 'Save Pen'}
+                  {penSaving ? t('Saving...') : t('Save Pen')}
                 </button>
               </div>
             </form>

@@ -25,3 +25,6 @@ export const fetchAssignedAnimalHistory = (id) => api.get(`/doctor/animals/${id}
 export const fetchDoctorHealthRecords = (params) => api.get('/doctor/health-records', { params })
 export const createDoctorHealthRecord = (payload) => withMutationToast(api.post('/doctor/health-records', payload), { success: 'Health record added successfully!', error: 'Failed to add health record.' })
 export const updateDoctorHealthRecord = (id, payload) => api.put(`/doctor/health-records/${id}`, payload)
+
+export const openOffer = id => api.patch(`/doctor/health-requests/${id}/open`)
+export const monitorDispatch = () => api.get('/admin/health-requests')

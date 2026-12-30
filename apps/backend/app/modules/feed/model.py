@@ -12,6 +12,7 @@ class FeedType(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "feed_types"
 
     name: Mapped[str] = mapped_column(String(100), nullable=False, unique=True)
+    dry_matter_percent = mapped_column(Numeric(5, 2), nullable=True)
     unit: Mapped[str] = mapped_column(String(20), nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
 
@@ -28,6 +29,7 @@ class FeedRecord(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         UUID(as_uuid=True), ForeignKey("feed_types.id"), nullable=False
     )
     quantity: Mapped[float] = mapped_column(Numeric(10, 2), nullable=False)
+    dry_matter_percent = mapped_column(Numeric(5, 2), nullable=True)
     unit: Mapped[str] = mapped_column(String(20), nullable=False)
     record_date: Mapped[date] = mapped_column(Date, nullable=False)
 

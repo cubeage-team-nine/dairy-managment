@@ -87,6 +87,7 @@ def get_admin_animal_options(db: Session):
     pan_rows = (
         db.query(Pan.id, Pan.farm_id, Pan.name, Pan.pen_number, Pan.max_animal_capacity)
         .join(Farm, Pan.farm_id == Farm.id)
+        .filter(Pan.archived.is_(False))
         .order_by(Farm.name, Pan.name)
         .all()
     )
@@ -136,11 +137,4 @@ def update_animal(db: Session, animal: Animal, update_data: dict, user_id):
 
 
 def delete_animal(db: Session, animal: Animal):
-    db.delete(animal)
-    try:
-        db.commit()
-    except IntegrityError as exc:
-        db.rollback()
-        raise ConflictError(
-            "This animal has related records and cannot be deleted. Mark it sold or deceased instead."
-        ) from exc
+    raise ConflictError("Animal history is protected. Mark the animal sold or deceased instead.")

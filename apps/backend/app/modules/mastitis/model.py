@@ -1,7 +1,7 @@
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, ForeignKey, Index, JSON, String, Text, func
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Index, JSON, String, Text, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -11,11 +11,18 @@ from app.database.base import Base, CreatedAtMixin, TimestampMixin, UUIDPrimaryK
 class MastitisRecord(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "mastitis_records"
 
+    request_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("doctor_requests.id"))
+    previous_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mastitis_records.id"))
+    revisions: Mapped[list | None] = mapped_column(JSON)
+    treatment_start_date: Mapped[date | None] = mapped_column(Date)
+    treatment_end_date: Mapped[date | None] = mapped_column(Date)
+    observed_date: Mapped[date | None] = mapped_column(Date)
+    recurrence: Mapped[bool | None] = mapped_column(Boolean)
     animal_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("animals.id"), nullable=False
     )
     doctor_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("doctor_profiles.id"))
-    test_date: Mapped[date] = mapped_column(Date, nullable=False)
+    test_date: Mapped[date | None] = mapped_column(Date)
     test_name: Mapped[str | None] = mapped_column(String(150))
     result: Mapped[str | None] = mapped_column(String(100))
     treatment: Mapped[str | None] = mapped_column(Text)

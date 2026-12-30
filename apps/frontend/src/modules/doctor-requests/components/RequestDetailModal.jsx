@@ -1,17 +1,11 @@
 // src/modules/doctor-requests/components/RequestDetailModal.jsx
-import React from 'react';
 import {
   X,
   Phone,
   MapPin,
-  Calendar,
-  AlertTriangle,
-  Clock,
   CheckCircle,
   FileCheck,
   Activity,
-  Heart,
-  Stethoscope,
 } from 'lucide-react';
 import { PRIORITY_STYLES, REQUEST_STATUS } from '../doctor-requests.constants.js';
 

@@ -1,3 +1,6 @@
+from app.modules.health.clinical import details, prepare
+from app.modules.health.model import HealthRecord
+from app.core.exceptions import ForbiddenError
 import uuid
 
 from sqlalchemy.orm import Session
@@ -19,6 +22,7 @@ def _record_data(record, animal_tag: str):
     doctor = record.doctor
     doctor_user = doctor.user if doctor else None
     return {
+        **details(record),
         "id": record.id,
         "animal_id": record.animal_id,
         "animal_tag": animal_tag,
@@ -33,7 +37,6 @@ def _record_data(record, animal_tag: str):
         "treatment": record.treatment,
         "doctor_recommendation": record.doctor_recommendation,
         "visit_date": record.visit_date,
-        "treatment_start_date": record.visit_date,
         "treatment_duration": record.treatment_duration,
         "symptoms": record.symptoms,
         "doctor_notes": record.doctor_notes,
@@ -68,6 +71,7 @@ def create_farmer_health_record(
     animal = get_animal_by_id_and_farmer(db, animal_id, farmer.id)
     if animal is None:
         raise NotFoundError("Animal not found.")
+    prepare(db, HealthRecord, animal_id, record_data)
     record = repository.create_health_record(db, animal_id, record_data)
     return _record_data(record, animal.tag_number)
 
@@ -95,6 +99,7 @@ def update_farmer_health_record(
     update_data: dict,
 ):
     record, animal_tag = _get_owned_farmer_created_record(db, user_id, record_id)
+    prepare(db, HealthRecord, record.animal_id, update_data, record=record)
     updated = repository.update_health_record(db, record, update_data)
     return _record_data(updated, animal_tag)
 
@@ -105,4 +110,4 @@ def delete_farmer_health_record(
     record_id: uuid.UUID,
 ):
     record, _ = _get_owned_farmer_created_record(db, user_id, record_id)
-    repository.delete_health_record(db, record)
+    raise ForbiddenError("Medical history must be retained.")

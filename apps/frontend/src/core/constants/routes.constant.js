@@ -15,6 +15,8 @@ class RoutePath {
   static LOGIN = "/login";
   static ADMIN_LOGIN = "/admin/login";
   static SIGNUP = "/signup";
+  static TERMS = "/terms";
+  static PRIVACY = "/privacy";
   static FORGOT_PASSWORD = "/forgot-password";
 
   // ======================================================
@@ -29,6 +31,7 @@ class RoutePath {
   static ADMIN_FEED_TYPES = `${this.ADMIN_BASE}/feed-types`;
   static ADMIN_ANIMALS = `${this.ADMIN_BASE}/animals`;
   static ADMIN_FEED_MANAGEMENT = `${this.ADMIN_BASE}/feed-management`;
+  static ADMIN_MARKETPLACE = "/admin/marketplace";
   static ADMIN_REPORTS = `${this.ADMIN_BASE}/reports`;
   static ADMIN_SETTINGS = `${this.ADMIN_BASE}/settings`;
   static ADMIN_NOTIFICATIONS = `${this.ADMIN_BASE}/notifications`;

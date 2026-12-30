@@ -1,0 +1,1162 @@
+{
+  "Dashboard": [
+    "Dashboard",
+    "डैशबोर्ड",
+    "डॅशबोर्ड"
+  ],
+  "Farmers": [
+    "Farmers",
+    "किसान",
+    "शेतकरी"
+  ],
+  "Doctors": [
+    "Doctors",
+    "डॉक्टर",
+    "डॉक्टर"
+  ],
+  "Animals": [
+    "Animals",
+    "पशु",
+    "जनावरे"
+  ],
+  "Farms": [
+    "Farms",
+    "फार्म",
+    "फार्म"
+  ],
+  "Milk Centers": [
+    "Milk Centers",
+    "दूध केंद्र",
+    "दूध केंद्रे"
+  ],
+  "Feed Type Management": [
+    "Feed Type Management",
+    "चारे के प्रकार",
+    "चाऱ्याचे प्रकार"
+  ],
+  "Feed Management": [
+    "Feed Management",
+    "चारा प्रबंधन",
+    "चारा व्यवस्थापन"
+  ],
+  "Marketplace": [
+    "Marketplace",
+    "बाज़ार",
+    "बाजारपेठ"
+  ],
+  "Reports": [
+    "Reports",
+    "रिपोर्ट",
+    "अहवाल"
+  ],
+  "Notifications & Reminders": [
+    "Notifications & Reminders",
+    "सूचनाएँ और अनुस्मारक",
+    "सूचना आणि स्मरणपत्रे"
+  ],
+  "Settings": [
+    "Settings",
+    "सेटिंग्स",
+    "सेटिंग्ज"
+  ],
+  "My Farm": [
+    "My Farm",
+    "मेरा फार्म",
+    "माझा फार्म"
+  ],
+  "Milk Production": [
+    "Milk Production",
+    "दूध उत्पादन",
+    "दूध उत्पादन"
+  ],
+  "DMI Calculator": [
+    "DMI Calculator",
+    "DMI कैलकुलेटर",
+    "DMI गणक"
+  ],
+  "Health Records": [
+    "Health Records",
+    "स्वास्थ्य रिकॉर्ड",
+    "आरोग्य नोंदी"
+  ],
+  "Breeding Records": [
+    "Breeding Records",
+    "प्रजनन रिकॉर्ड",
+    "प्रजनन नोंदी"
+  ],
+  "Mastitis Records": [
+    "Mastitis Records",
+    "थनैला रिकॉर्ड",
+    "कासदाह नोंदी"
+  ],
+  "Finance Management": [
+    "Finance Management",
+    "वित्त प्रबंधन",
+    "आर्थिक व्यवस्थापन"
+  ],
+  "Requests": [
+    "Requests",
+    "अनुरोध",
+    "विनंत्या"
+  ],
+  "Health Requests": [
+    "Health Requests",
+    "स्वास्थ्य अनुरोध",
+    "आरोग्य विनंत्या"
+  ],
+  "Assigned Animals": [
+    "Assigned Animals",
+    "सौंपे गए पशु",
+    "नेमून दिलेली जनावरे"
+  ],
+  "Mastitis Cases": [
+    "Mastitis Cases",
+    "थनैला के मामले",
+    "कासदाह प्रकरणे"
+  ],
+  "Profile": [
+    "Profile",
+    "प्रोफ़ाइल",
+    "प्रोफाइल"
+  ],
+  "Logout": [
+    "Logout",
+    "लॉग आउट",
+    "बाहेर पडा"
+  ],
+  "Language": [
+    "Language",
+    "भाषा",
+    "भाषा"
+  ],
+  "Plan": [
+    "Plan",
+    "योजना",
+    "योजना"
+  ],
+  "Farmer plans": [
+    "Farmer plans",
+    "किसानों की योजनाएँ",
+    "शेतकऱ्यांच्या योजना"
+  ],
+  "FREE": [
+    "FREE",
+    "निःशुल्क",
+    "मोफत"
+  ],
+  "UNLIMITED": [
+    "UNLIMITED",
+    "असीमित",
+    "अमर्यादित"
+  ],
+  "Free limits": [
+    "Free allows 3 active pens per Farmer and 10 active animals per pen.",
+    "प्रति किसान 3 सक्रिय बाड़ा और प्रति बाड़ा 10 सक्रिय पशु।",
+    "प्रति शेतकरी 3 सक्रिय गोठा आणि प्रति गोठा 10 सक्रिय जनावरे."
+  ],
+  "Trust warning": [
+    "Use only a private device. Farm names, tags and unsynced entries stay in this browser after logout. Select Remember me at login for offline restart. Clearing site data deletes pending entries.",
+    "केवल निजी डिवाइस पर उपयोग करें। लॉग आउट के बाद भी फार्म के नाम, टैग और लंबित रिकॉर्ड इस ब्राउज़र में रहेंगे। ऑफलाइन पुनः खोलने के लिए लॉगिन पर Remember me चुनें। साइट डेटा हटाने पर लंबित रिकॉर्ड मिट जाएंगे।",
+    "फक्त खाजगी उपकरण वापरा. बाहेर पडल्यानंतरही फार्मची नावे, टॅग व प्रलंबित नोंदी या ब्राउझरमध्ये राहतील. ऑफलाइन पुन्हा उघडण्यासाठी लॉगिन करताना Remember me निवडा. साइट डेटा साफ केल्यास प्रलंबित नोंदी हटतील."
+  ],
+  "Trust this device": [
+    "Trust this device",
+    "इस डिवाइस पर ऑफलाइन सुविधा चालू करें",
+    "या उपकरणावर ऑफलाइन सुविधा सुरू करा"
+  ],
+  "Refresh offline data": [
+    "Refresh offline data",
+    "ऑफलाइन डेटा अपडेट करें",
+    "ऑफलाइन माहिती अद्ययावत करा"
+  ],
+  "Offline entries": [
+    "Offline entries",
+    "ऑफलाइन प्रविष्टियाँ",
+    "ऑफलाइन नोंदी"
+  ],
+  "Offline setup failed": [
+    "Offline setup failed",
+    "ऑफलाइन सुविधा शुरू नहीं हुई",
+    "ऑफलाइन सुविधा सुरू झाली नाही"
+  ],
+  "Set up online in Settings": [
+    "Set up online in Settings",
+    "सेटिंग्स में ऑनलाइन सेटअप करें",
+    "सेटिंग्जमध्ये ऑनलाइन सेटअप करा"
+  ],
+  "Unable to load": [
+    "Unable to load",
+    "जानकारी नहीं मिली",
+    "माहिती मिळाली नाही"
+  ],
+  "Unable to save": [
+    "Unable to save",
+    "सहेज नहीं सके",
+    "जतन करता आले नाही"
+  ],
+  "Sync paused. Check connection and sign in again.": [
+    "Sync paused. Check connection and sign in again.",
+    "सिंक रुका है। कनेक्शन जाँचें और फिर लॉगिन करें।",
+    "सिंक थांबले आहे. जोडणी तपासा व पुन्हा लॉगिन करा."
+  ],
+  "Enter at least one quantity": [
+    "Enter at least one quantity",
+    "कम से कम एक मात्रा दर्ज करें",
+    "किमान एक प्रमाण भरा"
+  ],
+  "Enter tag number": [
+    "Enter tag number",
+    "टैग नंबर दर्ज करें",
+    "टॅग क्रमांक भरा"
+  ],
+  "Enter observations": [
+    "Enter observations",
+    "लक्षण दर्ज करें",
+    "निरीक्षणे भरा"
+  ],
+  "Device storage failed": [
+    "Device storage failed",
+    "डिवाइस में सहेज नहीं सके",
+    "उपकरणात जतन करता आले नाही"
+  ],
+  "Saved on device": [
+    "Saved on device",
+    "डिवाइस पर सहेजा गया",
+    "उपकरणात जतन केले"
+  ],
+  "Save on device": [
+    "Save on device",
+    "डिवाइस पर सहेजें",
+    "उपकरणात जतन करा"
+  ],
+  "Review required": [
+    "Review required",
+    "जाँच आवश्यक है",
+    "तपासणी आवश्यक"
+  ],
+  "Retry": [
+    "Retry",
+    "फिर कोशिश करें",
+    "पुन्हा प्रयत्न करा"
+  ],
+  "Discard": [
+    "Discard",
+    "हटाएँ",
+    "काढून टाका"
+  ],
+  "Discard this entry?": [
+    "Discard this entry?",
+    "यह प्रविष्टि हटाएँ?",
+    "ही नोंद काढून टाकायची का?"
+  ],
+  "Check your entry": [
+    "Check your entry",
+    "प्रविष्टि जाँचें",
+    "नोंद तपासा"
+  ],
+  "Free plan allows 3 active PANs across all farms.": [
+    "Free plan allows 3 active pens across all farms.",
+    "सभी फार्म मिलाकर 3 सक्रिय बाड़ा की सीमा है।",
+    "सर्व फार्म मिळून 3 सक्रिय गोठा ची मर्यादा आहे."
+  ],
+  "Free plan allows 10 active animals per PAN.": [
+    "Free plan allows 10 active animals per pen.",
+    "प्रति बाड़ा 10 सक्रिय पशुओं की सीमा है।",
+    "प्रति गोठा 10 सक्रिय जनावरांची मर्यादा आहे."
+  ],
+  "This pen has reached its maximum animal capacity.": [
+    "This pen has reached its maximum animal capacity.",
+    "इस PAN में जगह नहीं है।",
+    "या PAN मध्ये जागा नाही."
+  ],
+  "Animal not found.": [
+    "Animal not found.",
+    "पशु नहीं मिला।",
+    "जनावर सापडले नाही."
+  ],
+  "milk": [
+    "Milk",
+    "दूध",
+    "दूध"
+  ],
+  "animal": [
+    "Animal",
+    "पशु",
+    "जनावर"
+  ],
+  "health": [
+    "Health",
+    "स्वास्थ्य",
+    "आरोग्य"
+  ],
+  "Tag number": [
+    "Tag number",
+    "टैग संख्या",
+    "टॅग क्रमांक"
+  ],
+  "Species": [
+    "Species",
+    "प्रजाति",
+    "प्रजाती"
+  ],
+  "Category": [
+    "Category",
+    "श्रेणी",
+    "वर्ग"
+  ],
+  "Choose": [
+    "Choose",
+    "चुनें",
+    "निवडा"
+  ],
+  "COW": [
+    "Cow",
+    "गाय",
+    "गाय"
+  ],
+  "BUFFALO": [
+    "Buffalo",
+    "भैंस",
+    "म्हैस"
+  ],
+  "MALE_CALF": [
+    "Male calf",
+    "नर बछड़ा",
+    "नर वासरू"
+  ],
+  "FEMALE_CALF": [
+    "Female calf",
+    "मादा बछिया",
+    "मादी वासरू"
+  ],
+  "HEIFER": [
+    "Heifer",
+    "बछिया",
+    "कालवड"
+  ],
+  "PADI": [
+    "Padi",
+    "पाड़ी",
+    "पारडी"
+  ],
+  "MILKING_COW": [
+    "Milking cow",
+    "दुधारू गाय",
+    "दुभती गाय"
+  ],
+  "MILKING_BUFFALO": [
+    "Milking buffalo",
+    "दुधारू भैंस",
+    "दुभती म्हैस"
+  ],
+  "DRY_COW": [
+    "Dry cow",
+    "सूखी गाय",
+    "भाकड गाय"
+  ],
+  "DRY_BUFFALO": [
+    "Dry buffalo",
+    "सूखी भैंस",
+    "भाकड म्हैस"
+  ],
+  "Observations": [
+    "Observations",
+    "लक्षण",
+    "निरीक्षणे"
+  ],
+  "morning_quantity": [
+    "Morning (L)",
+    "सुबह (L)",
+    "सकाळ (L)"
+  ],
+  "evening_quantity": [
+    "Evening (L)",
+    "शाम (L)",
+    "संध्याकाळ (L)"
+  ],
+  "milk_rate": [
+    "Rate",
+    "दर",
+    "दर"
+  ],
+  "fat": [
+    "FAT (%)",
+    "FAT (%)",
+    "FAT (%)"
+  ],
+  "snf": [
+    "SNF (%)",
+    "SNF (%)",
+    "SNF (%)"
+  ],
+  "Type": [
+    "Type",
+    "प्रकार",
+    "प्रकार"
+  ],
+  "Title": [
+    "Title",
+    "शीर्षक",
+    "शीर्षक"
+  ],
+  "Date": [
+    "Date",
+    "तारीख",
+    "दिनांक"
+  ],
+  "Create a reminder": [
+    "Create a reminder",
+    "अनुस्मारक बनाएँ",
+    "स्मरणपत्र तयार करा"
+  ],
+  "Animal (optional)": [
+    "Animal (optional)",
+    "पशु (वैकल्पिक)",
+    "जनावर (ऐच्छिक)"
+  ],
+  "Farm-wide reminder": [
+    "Farm-wide reminder",
+    "पूरे फार्म के लिए",
+    "संपूर्ण फार्मसाठी"
+  ],
+  "Related entry (optional)": [
+    "Related entry (optional)",
+    "संबंधित प्रविष्टि (वैकल्पिक)",
+    "संबंधित नोंद (ऐच्छिक)"
+  ],
+  "No linked entry": [
+    "No linked entry",
+    "कोई जुड़ा रिकॉर्ड नहीं",
+    "जोडलेली नोंद नाही"
+  ],
+  "Description": [
+    "Description",
+    "विवरण",
+    "वर्णन"
+  ],
+  "Add Reminder": [
+    "Add Reminder",
+    "अनुस्मारक जोड़ें",
+    "स्मरणपत्र जोडा"
+  ],
+  "Save changes": [
+    "Save changes",
+    "बदलाव सहेजें",
+    "बदल जतन करा"
+  ],
+  "Cancel": [
+    "Cancel",
+    "रद्द करें",
+    "रद्द करा"
+  ],
+  "Follow-up schedule": [
+    "Follow-up schedule",
+    "फ़ॉलो-अप समय",
+    "पाठपुरावा वेळापत्रक"
+  ],
+  "Notifications": [
+    "Notifications",
+    "सूचनाएँ",
+    "सूचना"
+  ],
+  "All statuses": [
+    "All statuses",
+    "सभी स्थितियाँ",
+    "सर्व स्थिती"
+  ],
+  "Pending": [
+    "Pending",
+    "लंबित",
+    "प्रलंबित"
+  ],
+  "Completed": [
+    "Completed",
+    "पूर्ण",
+    "पूर्ण"
+  ],
+  "Edit": [
+    "Edit",
+    "संपादित करें",
+    "बदल करा"
+  ],
+  "Read": [
+    "Read",
+    "पढ़ा गया",
+    "वाचले"
+  ],
+  "Mark read": [
+    "Mark read",
+    "पढ़ा चिह्नित करें",
+    "वाचले म्हणून नोंदवा"
+  ],
+  "Reopen": [
+    "Reopen",
+    "फिर खोलें",
+    "पुन्हा उघडा"
+  ],
+  "Complete": [
+    "Complete",
+    "पूरा करें",
+    "पूर्ण करा"
+  ],
+  "Review offer": [
+    "Review offer",
+    "प्रस्ताव देखें",
+    "प्रस्ताव पाहा"
+  ],
+  "Open offer": [
+    "Open offer",
+    "प्रस्ताव खोलें",
+    "प्रस्ताव उघडा"
+  ],
+  "Update follow-up": [
+    "Update follow-up",
+    "फ़ॉलो-अप अपडेट करें",
+    "पाठपुरावा अद्ययावत करा"
+  ],
+  "Medicine": [
+    "Medicine",
+    "दवा",
+    "औषध"
+  ],
+  "Retest": [
+    "Retest",
+    "दोबारा जाँच",
+    "पुन्हा तपासणी"
+  ],
+  "Other": [
+    "Other",
+    "अन्य",
+    "इतर"
+  ],
+  "Pregnancy confirmation": [
+    "Pregnancy confirmation",
+    "गर्भ की पुष्टि",
+    "गर्भधारणा निश्चिती"
+  ],
+  "Expected calving": [
+    "Expected calving",
+    "अपेक्षित प्रसव",
+    "अपेक्षित प्रसूती"
+  ],
+  "Calving update": [
+    "Calving update",
+    "प्रसव की जानकारी",
+    "प्रसूतीची माहिती"
+  ],
+  "Treatment follow up": [
+    "Treatment follow up",
+    "उपचार के बाद जाँच",
+    "उपचारांचा पाठपुरावा"
+  ],
+  "Mastitis follow up": [
+    "Mastitis follow up",
+    "थनैला की दोबारा जाँच",
+    "कासदाह पाठपुरावा"
+  ],
+  "Dmi mismatch": [
+    "Dmi mismatch",
+    "DMI अंतर",
+    "DMI फरक"
+  ],
+  "New reminders will appear here when saved.": [
+    "New reminders will appear here when saved.",
+    "नए अनुस्मारक यहाँ दिखेंगे।",
+    "नवीन स्मरणपत्रे येथे दिसतील."
+  ],
+  "Add New Animal": [
+    "Add New Animal",
+    "नया पशु जोड़ें",
+    "नवीन जनावर जोडा"
+  ],
+  "Add Animal": [
+    "Add Animal",
+    "पशु जोड़ें",
+    "जनावर जोडा"
+  ],
+  "Add Farm": [
+    "Add Farm",
+    "फार्म जोड़ें",
+    "फार्म जोडा"
+  ],
+  "Add Farm Details": [
+    "Add Farm Details",
+    "फार्म की जानकारी जोड़ें",
+    "फार्मची माहिती जोडा"
+  ],
+  "Add Pen": [
+    "Add Pen",
+    "PAN जोड़ें",
+    "PAN जोडा"
+  ],
+  "Pen Name": [
+    "Pen Name",
+    "PAN का नाम",
+    "PAN चे नाव"
+  ],
+  "Pen Number": [
+    "Pen Number",
+    "PAN संख्या",
+    "PAN क्रमांक"
+  ],
+  "Pen Type": [
+    "Pen Type",
+    "PAN का प्रकार",
+    "PAN प्रकार"
+  ],
+  "Maximum Animal Capacity": [
+    "Maximum Animal Capacity",
+    "अधिकतम पशु क्षमता",
+    "कमाल जनावर क्षमता"
+  ],
+  "Location": [
+    "Location",
+    "स्थान",
+    "स्थान"
+  ],
+  "Save Pen": [
+    "Save Pen",
+    "PAN सहेजें",
+    "PAN जतन करा"
+  ],
+  "Animal": [
+    "Animal",
+    "पशु",
+    "जनावर"
+  ],
+  "Animal type": [
+    "Animal type",
+    "पशु का प्रकार",
+    "जनावराचा प्रकार"
+  ],
+  "Animals Registry": [
+    "Animals Registry",
+    "पशु रजिस्टर",
+    "जनावरांची नोंदवही"
+  ],
+  "Animal records registered to your farm.": [
+    "Animal records registered to your farm.",
+    "आपके फार्म के पशु रिकॉर्ड।",
+    "तुमच्या फार्मवरील जनावरांच्या नोंदी."
+  ],
+  "Animal tag number already exists.": [
+    "Animal tag number already exists.",
+    "यह टैग संख्या पहले से मौजूद है।",
+    "हा टॅग क्रमांक आधीच वापरला आहे."
+  ],
+  "Select a farm": [
+    "Select a farm",
+    "फार्म चुनें",
+    "फार्म निवडा"
+  ],
+  "Select farm": [
+    "Select farm",
+    "फार्म चुनें",
+    "फार्म निवडा"
+  ],
+  "Select a pan": [
+    "Select a pen",
+    "PAN चुनें",
+    "PAN निवडा"
+  ],
+  "Select animal": [
+    "Select animal",
+    "पशु चुनें",
+    "जनावर निवडा"
+  ],
+  "Select type": [
+    "Select type",
+    "प्रकार चुनें",
+    "प्रकार निवडा"
+  ],
+  "Choose a farm and pen": [
+    "Choose a farm and pen",
+    "फार्म और PAN चुनें",
+    "फार्म आणि PAN निवडा"
+  ],
+  "Destination": [
+    "Destination",
+    "गंतव्य",
+    "गंतव्य"
+  ],
+  "Transfer": [
+    "Transfer",
+    "स्थानांतरण",
+    "स्थलांतर"
+  ],
+  "Confirm transfer": [
+    "Confirm transfer",
+    "स्थानांतरण की पुष्टि करें",
+    "स्थलांतर निश्चित करा"
+  ],
+  "Reason (optional)": [
+    "Reason (optional)",
+    "कारण (वैकल्पिक)",
+    "कारण (ऐच्छिक)"
+  ],
+  "Breed": [
+    "Breed",
+    "नस्ल",
+    "जात"
+  ],
+  "Date of birth": [
+    "Date of birth",
+    "जन्म तिथि",
+    "जन्मतारीख"
+  ],
+  "Gender": [
+    "Gender",
+    "लिंग",
+    "लिंग"
+  ],
+  "Weight (kg)": [
+    "Weight (kg)",
+    "वज़न (kg)",
+    "वजन (kg)"
+  ],
+  "Status": [
+    "Status",
+    "स्थिति",
+    "स्थिती"
+  ],
+  "Add Milk Record": [
+    "Add Milk Record",
+    "दूध रिकॉर्ड जोड़ें",
+    "दुधाची नोंद जोडा"
+  ],
+  "Milk Record Details": [
+    "Milk Record Details",
+    "दूध रिकॉर्ड का विवरण",
+    "दुधाच्या नोंदीचा तपशील"
+  ],
+  "Edit Milk Record": [
+    "Edit Milk Record",
+    "दूध रिकॉर्ड संपादित करें",
+    "दुधाची नोंद बदला"
+  ],
+  "Save Milk Record": [
+    "Save Milk Record",
+    "दूध रिकॉर्ड सहेजें",
+    "दुधाची नोंद जतन करा"
+  ],
+  "Select milking cow or buffalo": [
+    "Select milking cow or buffalo",
+    "दुधारू गाय या भैंस चुनें",
+    "दुभती गाय किंवा म्हैस निवडा"
+  ],
+  "Milking animal": [
+    "Milking animal",
+    "दुधारू पशु",
+    "दुभते जनावर"
+  ],
+  "Milk date": [
+    "Milk date",
+    "दूध की तारीख",
+    "दुधाचा दिनांक"
+  ],
+  "Morning quantity (L)": [
+    "Morning quantity (L)",
+    "सुबह की मात्रा (L)",
+    "सकाळचे प्रमाण (L)"
+  ],
+  "Evening quantity (L)": [
+    "Evening quantity (L)",
+    "शाम की मात्रा (L)",
+    "संध्याकाळचे प्रमाण (L)"
+  ],
+  "Milk rate per litre (₹)": [
+    "Milk rate per litre (₹)",
+    "दूध का प्रति लीटर भाव (₹)",
+    "दुधाचा प्रति लिटर दर (₹)"
+  ],
+  "Enter a morning or evening milk quantity.": [
+    "Enter a morning or evening milk quantity.",
+    "सुबह या शाम के दूध की मात्रा दर्ज करें।",
+    "सकाळचे किंवा संध्याकाळचे दुधाचे प्रमाण भरा."
+  ],
+  "Save Changes": [
+    "Save Changes",
+    "बदलाव सहेजें",
+    "बदल जतन करा"
+  ],
+  "Save Record": [
+    "Save Record",
+    "रिकॉर्ड सहेजें",
+    "नोंद जतन करा"
+  ],
+  "Saving...": [
+    "Saving...",
+    "सहेज रहे हैं…",
+    "जतन करत आहे…"
+  ],
+  "Close": [
+    "Close",
+    "बंद करें",
+    "बंद करा"
+  ],
+  "View": [
+    "View",
+    "देखें",
+    "पाहा"
+  ],
+  "History": [
+    "History",
+    "इतिहास",
+    "इतिहास"
+  ],
+  "Farm": [
+    "Farm",
+    "फार्म",
+    "फार्म"
+  ],
+  "Farm Name": [
+    "Farm Name",
+    "फार्म का नाम",
+    "फार्मचे नाव"
+  ],
+  "Farm name": [
+    "Farm name",
+    "फार्म का नाम",
+    "फार्मचे नाव"
+  ],
+  "Farm location": [
+    "Farm location",
+    "फार्म का स्थान",
+    "फार्मचे स्थान"
+  ],
+  "Address": [
+    "Address",
+    "पता",
+    "पत्ता"
+  ],
+  "Village": [
+    "Village",
+    "गाँव",
+    "गाव"
+  ],
+  "District": [
+    "District",
+    "ज़िला",
+    "जिल्हा"
+  ],
+  "State": [
+    "State",
+    "राज्य",
+    "राज्य"
+  ],
+  "Pens": [
+    "Pens",
+    "बाड़े",
+    "गोठे"
+  ],
+  "Archived": [
+    "Archived",
+    "संग्रहित",
+    "संग्रहित"
+  ],
+  "Add Health Record": [
+    "Add Health Record",
+    "स्वास्थ्य रिकॉर्ड जोड़ें",
+    "आरोग्य नोंद जोडा"
+  ],
+  "Edit Health Record": [
+    "Edit Health Record",
+    "स्वास्थ्य रिकॉर्ड बदलें",
+    "आरोग्य नोंद बदला"
+  ],
+  "Animal Name / Tag": [
+    "Animal Name / Tag",
+    "पशु का नाम / टैग",
+    "जनावराचे नाव / टॅग"
+  ],
+  "Visit date": [
+    "Visit date",
+    "जाँच की तारीख",
+    "तपासणीचा दिनांक"
+  ],
+  "Disease / Health Issue": [
+    "Disease / Health Issue",
+    "बीमारी / स्वास्थ्य समस्या",
+    "आजार / आरोग्य समस्या"
+  ],
+  "Symptoms": [
+    "Symptoms",
+    "लक्षण",
+    "लक्षणे"
+  ],
+  "Medicine Dosage": [
+    "Medicine Dosage",
+    "दवा की मात्रा",
+    "औषधाचे प्रमाण"
+  ],
+  "Treatment Duration": [
+    "Treatment Duration",
+    "उपचार अवधि",
+    "उपचार कालावधी"
+  ],
+  "Treatment": [
+    "Treatment",
+    "उपचार",
+    "उपचार"
+  ],
+  "Diagnosis": [
+    "Diagnosis",
+    "निदान",
+    "निदान"
+  ],
+  "Doctor Recommendation": [
+    "Doctor Recommendation",
+    "डॉक्टर की सलाह",
+    "डॉक्टरांचा सल्ला"
+  ],
+  "Doctor Notes": [
+    "Doctor Notes",
+    "डॉक्टर की टिप्पणियाँ",
+    "डॉक्टरांच्या नोंदी"
+  ],
+  "Follow-up Date": [
+    "Follow-up Date",
+    "अगली जाँच की तारीख",
+    "पुढील तपासणीचा दिनांक"
+  ],
+  "Treatment Status": [
+    "Treatment Status",
+    "उपचार की स्थिति",
+    "उपचाराची स्थिती"
+  ],
+  "Doctor": [
+    "Doctor",
+    "डॉक्टर",
+    "डॉक्टर"
+  ],
+  "Select assigned animal": [
+    "Select assigned animal",
+    "सौंपा गया पशु चुनें",
+    "नेमून दिलेले जनावर निवडा"
+  ],
+  "Synced": [
+    "Synced",
+    "सिंक हुआ",
+    "सिंक झाले"
+  ],
+  "Required field": [
+    "Required field",
+    "यह जानकारी आवश्यक है",
+    "ही माहिती आवश्यक आहे"
+  ],
+  "Invalid value": [
+    "Invalid value",
+    "सही जानकारी दर्ज करें",
+    "योग्य माहिती भरा"
+  ],
+  "No notifications": [
+    "No notifications",
+    "कोई सूचना नहीं",
+    "सूचना नाहीत"
+  ],
+  "Doctor dispatch": [
+    "Doctor dispatch",
+    "डॉक्टर आवंटन",
+    "डॉक्टर नेमणूक"
+  ],
+  "Refresh dispatch": [
+    "Refresh dispatch",
+    "आवंटन अपडेट करें",
+    "नेमणूक अद्ययावत करा"
+  ],
+  "Unable to save the animal record.": [
+    "Unable to save the animal record.",
+    "पशु का रिकॉर्ड सहेज नहीं सके।",
+    "जनावराची नोंद जतन करता आली नाही."
+  ],
+  "Unable to save the milk record. Check the details and retry.": [
+    "Unable to save the milk record. Check the details and retry.",
+    "दूध रिकॉर्ड सहेज नहीं सके। जानकारी जाँचें।",
+    "दुधाची नोंद जतन करता आली नाही. माहिती तपासा."
+  ],
+  "Archived pens cannot receive animals.": [
+    "Archived pens cannot receive animals.",
+    "संग्रहित PAN में पशु नहीं जोड़ सकते।",
+    "संग्रहित PAN मध्ये जनावर जोडता येत नाही."
+  ],
+  "Pan not found.": [
+    "Pan not found.",
+    "PAN नहीं मिला।",
+    "PAN सापडला नाही."
+  ],
+  "Doctor notes": [
+    "Doctor notes",
+    "डॉक्टर की टिप्पणियाँ",
+    "डॉक्टरांच्या नोंदी"
+  ],
+  "Follow-up date": [
+    "Follow-up date",
+    "अगली जाँच की तारीख",
+    "पुढील तपासणीचा दिनांक"
+  ],
+  "Treatment status": [
+    "Treatment status",
+    "उपचार की स्थिति",
+    "उपचाराची स्थिती"
+  ],
+  "Treatment duration": [
+    "Treatment duration",
+    "उपचार अवधि",
+    "उपचार कालावधी"
+  ],
+  "Medicine dosage": [
+    "Medicine dosage",
+    "दवा की मात्रा",
+    "औषधाचे प्रमाण"
+  ],
+  "DATE": [
+    "DATE",
+    "तारीख",
+    "दिनांक"
+  ],
+  "ANIMAL": [
+    "ANIMAL",
+    "पशु",
+    "जनावर"
+  ],
+  "FARM": [
+    "FARM",
+    "फार्म",
+    "फार्म"
+  ],
+  "STATUS": [
+    "STATUS",
+    "स्थिति",
+    "स्थिती"
+  ],
+  "CATEGORY": [
+    "CATEGORY",
+    "श्रेणी",
+    "वर्ग"
+  ],
+  "GENDER": [
+    "GENDER",
+    "लिंग",
+    "लिंग"
+  ],
+  "TAG NUMBER": [
+    "TAG NUMBER",
+    "टैग संख्या",
+    "टॅग क्रमांक"
+  ],
+  "BREED": [
+    "BREED",
+    "नस्ल",
+    "जात"
+  ],
+  "TYPE": [
+    "TYPE",
+    "प्रकार",
+    "प्रकार"
+  ],
+  "DATE OF BIRTH": [
+    "DATE OF BIRTH",
+    "जन्म तिथि",
+    "जन्मतारीख"
+  ],
+  "VISIT DATE": [
+    "VISIT DATE",
+    "जाँच की तारीख",
+    "तपासणीचा दिनांक"
+  ],
+  "TREATMENT STATUS": [
+    "TREATMENT STATUS",
+    "उपचार की स्थिति",
+    "उपचाराची स्थिती"
+  ],
+  "DOCTOR": [
+    "DOCTOR",
+    "डॉक्टर",
+    "डॉक्टर"
+  ],
+  "Pen": [
+    "Pen",
+    "बाड़ा",
+    "गोठा"
+  ],
+  "Farmer Dashboard": [
+    "Farmer Dashboard",
+    "किसान डैशबोर्ड",
+    "शेतकरी डॅशबोर्ड"
+  ],
+  "Namaste": [
+    "Namaste",
+    "नमस्ते",
+    "नमस्कार"
+  ],
+  "Farmer": [
+    "Farmer",
+    "किसान",
+    "शेतकरी"
+  ],
+  "Refresh": [
+    "Refresh",
+    "फिर लोड करें",
+    "पुन्हा लोड करा"
+  ],
+  "Quick Actions": [
+    "Quick Actions",
+    "त्वरित काम",
+    "झटपट कृती"
+  ],
+  "Log Feed": [
+    "Log Feed",
+    "चारा दर्ज करें",
+    "चारा नोंदवा"
+  ],
+  "Record Milk": [
+    "Record Milk",
+    "दूध दर्ज करें",
+    "दूध नोंदवा"
+  ],
+  "Request Doctor": [
+    "Request Doctor",
+    "डॉक्टर बुलाएँ",
+    "डॉक्टरांना विनंती करा"
+  ],
+  "Record Health Information": [
+    "Record Health Information",
+    "स्वास्थ्य जानकारी दर्ज करें",
+    "आरोग्य माहिती नोंदवा"
+  ],
+  "View Reports": [
+    "View Reports",
+    "रिपोर्ट देखें",
+    "अहवाल पहा"
+  ],
+  "Milk Production (Last 7 Days)": [
+    "Milk Production (Last 7 Days)",
+    "दूध उत्पादन (पिछले 7 दिन)",
+    "दूध उत्पादन (मागील 7 दिवस)"
+  ],
+  "Recent Health Alerts": [
+    "Recent Health Alerts",
+    "हाल की स्वास्थ्य सूचनाएँ",
+    "अलीकडील आरोग्य सूचना"
+  ],
+  "Account": [
+    "Account",
+    "खाता",
+    "खाते"
+  ],
+  "Account menu": [
+    "Account menu",
+    "खाता मेनू",
+    "खाते मेनू"
+  ],
+  "View Profile": [
+    "View Profile",
+    "प्रोफ़ाइल देखें",
+    "प्रोफाइल पहा"
+  ],
+  "Admin": [
+    "Admin",
+    "व्यवस्थापक",
+    "प्रशासक"
+  ]
+}

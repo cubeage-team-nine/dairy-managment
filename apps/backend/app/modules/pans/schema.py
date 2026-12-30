@@ -46,7 +46,7 @@ class PanUpdate(BaseModel):
     @classmethod
     def strip_required_text(cls, value: str | None) -> str | None:
         if value is None:
-            return None
+            raise ValueError("A value is required.")
 
         value = value.strip()
         if not value:
@@ -57,6 +57,8 @@ class PanUpdate(BaseModel):
 class PanResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
+    archived: bool
+    active_count: int
     id: uuid.UUID
     farm_id: uuid.UUID
     name: str

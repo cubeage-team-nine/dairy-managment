@@ -1,7 +1,10 @@
 ﻿# Database access layer for the Pans module
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
+from app.core.exceptions import ConflictError
 from sqlalchemy.orm import Session
 
+from app.core.constants import AnimalStatus
 from app.modules.animals.model import Animal
 from app.modules.farms.model import Farm
 from app.modules.pans.model import Pan
@@ -10,7 +13,7 @@ from app.modules.pans.model import Pan
 def create_pan(db: Session, farm_id, pan_data: dict):
     pan = Pan(farm_id=farm_id, **pan_data)
     db.add(pan)
-    db.commit()
+    save_pan(db)
     db.refresh(pan)
     return pan
 
@@ -44,15 +47,26 @@ def update_pan(db: Session, pan: Pan, update_data: dict):
     for field, value in update_data.items():
         setattr(pan, field, value)
 
-    db.commit()
+    save_pan(db)
     db.refresh(pan)
     return pan
+
+
+def count_active_animals(db: Session, pan_id) -> int:
+    return db.query(func.count(Animal.id)).filter(
+        Animal.pan_id == pan_id, Animal.status == AnimalStatus.ACTIVE
+    ).scalar() or 0
 
 
 def count_animals_in_pan(db: Session, pan_id) -> int:
     return db.query(func.count(Animal.id)).filter(Animal.pan_id == pan_id).scalar() or 0
 
 
-def delete_pan(db: Session, pan: Pan) -> None:
-    db.delete(pan)
-    db.commit()
+def save_pan(db):
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        if getattr(getattr(exc.orig, "diag", None), "constraint_name", None) == "uq_pan_name_per_farm":
+            raise ConflictError("This farm already has a pen with that name.") from exc
+        raise

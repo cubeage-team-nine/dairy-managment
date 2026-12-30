@@ -11,7 +11,7 @@ function DmiEmptyState() {
       </h3>
       <p className="text-xs text-muted-foreground max-w-xs leading-relaxed">
         Enter animal live weight, milk yield, and fat percentage, then click{' '}
-        <span className="font-semibold text-primary">"Calculate Optimal DMI"</span> to view recommendation.
+        <span className="font-semibold text-primary">Calculate and save DMI</span> to view the estimate.
       </p>
     </div>
   )

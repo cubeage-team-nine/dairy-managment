@@ -8,6 +8,7 @@ from app.core.constants import RequestStatus
 
 
 class FarmerDoctorRequestCreate(BaseModel):
+    submission_id: uuid.UUID
     model_config = ConfigDict(extra="forbid")
 
     animal_id: uuid.UUID

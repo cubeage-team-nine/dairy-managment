@@ -1,3 +1,5 @@
+import api from '../../core/services/api'
+import { formError } from '../auth/formErrors'
 import { useState } from 'react'
 
 /**
@@ -69,24 +71,32 @@ export function useDmiCalculator() {
   const [results, setResults] = useState(null)
   const [isCalculating, setIsCalculating] = useState(false)
 
-  const handleCalculate = (e) => {
-    if (e) e.preventDefault()
+  const [snapshot, setSnapshot] = useState(null)
+  const [error, setError] = useState('')
+  const clear = () => {
+    setResults(null)
+    setSnapshot(null)
+    setError('')
+  }
+  const handleCalculate = async (e, selection) => {
+    e.preventDefault()
+    if (isCalculating) return
+    clear()
     setIsCalculating(true)
-
-    setTimeout(() => {
-      const res = calculateDmi({
-        liveWeight,
-        milkYield,
-        milkFat,
-        lactationStage,
-        roughagePercent,
-      })
-      setResults(res)
+    const inputs = { liveWeight, milkYield, milkFat, lactationStage, roughagePercent }
+    try {
+      const { data } = await api.post('/dmi', { ...inputs, ...selection })
+      setSnapshot(data)
+      setResults({ ...calculateDmi(inputs), dmi: Number(data.required).toFixed(1) })
+    } catch (err) {
+      setError(formError(err, 'Unable to save calculation.'))
+    } finally {
       setIsCalculating(false)
-    }, 450)
+    }
   }
 
   const handleReset = () => {
+    clear()
     setLiveWeight('')
     setMilkYield('')
     setMilkFat('')
@@ -105,11 +115,12 @@ export function useDmiCalculator() {
         lactationStage,
         roughagePercent: newPercent,
       })
-      setResults(res)
+      setResults({ ...res, dmi: results.dmi })
     }
   }
 
   return {
+    snapshot, error, clear,
     inputs: {
       liveWeight,
       milkYield,
@@ -117,10 +128,10 @@ export function useDmiCalculator() {
       lactationStage,
       roughagePercent,
     },
-    setLiveWeight,
-    setMilkYield,
-    setMilkFat,
-    setLactationStage,
+    setLiveWeight: value => { clear(); setLiveWeight(value) },
+    setMilkYield: value => { clear(); setMilkYield(value) },
+    setMilkFat: value => { clear(); setMilkFat(value) },
+    setLactationStage: value => { clear(); setLactationStage(value) },
     results,
     isCalculating,
     handleCalculate,

@@ -9,25 +9,12 @@ class MastitisRecordCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     animal_id: uuid.UUID
-    test_date: date
-    test_name: str | None = Field(default=None, max_length=150)
-    result: str | None = Field(default=None, max_length=100)
-    treatment: str | None = None
-    recovery_date: date | None = None
-    follow_up_date: date | None = None
-    symptoms: str | None = None
-    affected_quarter: str | None = Field(default=None, max_length=50)
-    severity: Literal["LOW", "MEDIUM", "HIGH", "EMERGENCY"] | None = None
-    diagnosis: str | None = None
-    medicine: str | None = Field(default=None, max_length=255)
-    dose: str | None = Field(default=None, max_length=100)
-    status: Literal["PENDING", "UNDER TREATMENT", "MONITORING", "RECOVERED"] = "PENDING"
-    doctor_notes: str | None = None
-
-
-class MastitisRecordUpdate(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
+    request_id: uuid.UUID | None = None
+    previous_id: uuid.UUID | None = None
+    recurrence: bool = False
+    treatment_start_date: date | None = None
+    treatment_end_date: date | None = None
+    observed_date: date | None = None
     test_date: date | None = None
     test_name: str | None = Field(default=None, max_length=150)
     result: str | None = Field(default=None, max_length=100)
@@ -36,11 +23,33 @@ class MastitisRecordUpdate(BaseModel):
     follow_up_date: date | None = None
     symptoms: str | None = None
     affected_quarter: str | None = Field(default=None, max_length=50)
-    severity: Literal["LOW", "MEDIUM", "HIGH", "EMERGENCY"] | None = None
+    severity: Literal["LOW", "MEDIUM", "HIGH", "EMERGENCY", "MILD", "MODERATE", "SEVERE"] | None = None
     diagnosis: str | None = None
     medicine: str | None = Field(default=None, max_length=255)
     dose: str | None = Field(default=None, max_length=100)
-    status: Literal["PENDING", "UNDER TREATMENT", "MONITORING", "RECOVERED"] | None = None
+    status: Literal["PENDING", "UNDER TREATMENT", "MONITORING", "SUSPECTED", "CONFIRMED", "NOT RECOVERED", "ONGOING", "RECOVERED"] = "PENDING"
+    doctor_notes: str | None = None
+
+
+class MastitisRecordUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    treatment_start_date: date | None = None
+    treatment_end_date: date | None = None
+    observed_date: date | None = None
+    test_date: date | None = None
+    test_name: str | None = Field(default=None, max_length=150)
+    result: str | None = Field(default=None, max_length=100)
+    treatment: str | None = None
+    recovery_date: date | None = None
+    follow_up_date: date | None = None
+    symptoms: str | None = None
+    affected_quarter: str | None = Field(default=None, max_length=50)
+    severity: Literal["LOW", "MEDIUM", "HIGH", "EMERGENCY", "MILD", "MODERATE", "SEVERE"] | None = None
+    diagnosis: str | None = None
+    medicine: str | None = Field(default=None, max_length=255)
+    dose: str | None = Field(default=None, max_length=100)
+    status: Literal["PENDING", "UNDER TREATMENT", "MONITORING", "SUSPECTED", "CONFIRMED", "NOT RECOVERED", "ONGOING", "RECOVERED"] | None = None
     doctor_notes: str | None = None
 
 
@@ -49,8 +58,16 @@ class MastitisRecordResponse(BaseModel):
 
     id: uuid.UUID
     animal_id: uuid.UUID
+    request_id: uuid.UUID | None = None
+    previous_id: uuid.UUID | None = None
+    recurrence: bool = False
+    can_edit: bool
+    revisions: list[dict]
     animal_tag: str
-    test_date: date
+    treatment_start_date: date | None = None
+    treatment_end_date: date | None = None
+    observed_date: date | None = None
+    test_date: date | None = None
     test_name: str | None = None
     result: str | None = None
     treatment: str | None = None

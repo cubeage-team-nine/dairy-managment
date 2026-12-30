@@ -51,7 +51,7 @@ def list_admin_doctors(db: Session, page: int, page_size: int):
     ).filter(User.role == UserRole.DOCTOR)
     total = query.with_entities(func.count(DoctorProfile.id)).scalar() or 0
     rows = (
-        query.order_by(User.created_at.desc())
+        query.order_by(User.created_at.desc(), User.id)
         .offset((page - 1) * page_size)
         .limit(page_size)
         .all()
@@ -81,6 +81,9 @@ def save_doctor_registration_decision(
     user.status = AccountStatus.ACTIVE if approved else AccountStatus.REJECTED
     user.is_verified = approved
     db.commit()
+    if not approved:
+        from app.modules.doctor_requests.dispatch import reconcile
+        reconcile(db)
     db.refresh(user)
     db.refresh(profile)
     return profile, user

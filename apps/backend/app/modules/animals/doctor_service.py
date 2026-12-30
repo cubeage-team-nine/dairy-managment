@@ -31,14 +31,18 @@ def _assigned_animal_query(db: Session, doctor_id):
     )
 
 
-def _animal_item(db: Session, animal, farmer, user, farm):
+def _animal_item(db: Session, doctor_id, animal, farmer, user, farm):
     age_days = (date.today() - animal.date_of_birth).days if animal.date_of_birth else None
     last_record = db.query(HealthRecord).filter(HealthRecord.animal_id == animal.id).order_by(HealthRecord.visit_date.desc()).first()
     return {
         "id": animal.id,
+        "accepted_requests": [r.id for r in db.query(DoctorRequest.id).filter_by(
+            animal_id=animal.id, doctor_id=doctor_id, status=RequestStatus.ACCEPTED)],
         "animal_name": animal.tag_number,
         "tag_number": animal.tag_number,
         "animal_type": animal.animal_type,
+        "category": animal.category,
+        "status": animal.status,
         "breed": animal.breed,
         "age_days": age_days,
         "date_of_birth": animal.date_of_birth,
@@ -58,7 +62,7 @@ def list_assigned_animals(db: Session, user_id: uuid.UUID):
         raise NotFoundError("Doctor profile not found.")
     doctor_profile, _ = doctor
     rows = _assigned_animal_query(db, doctor_profile.id).order_by(Animal.tag_number).all()
-    return {"items": [_animal_item(db, *row) for row in rows]}
+    return {"items": [_animal_item(db, doctor_profile.id, *row) for row in rows]}
 
 
 def get_assigned_animal(db: Session, user_id: uuid.UUID, animal_id: uuid.UUID):
@@ -69,7 +73,7 @@ def get_assigned_animal(db: Session, user_id: uuid.UUID, animal_id: uuid.UUID):
     row = _assigned_animal_query(db, doctor_profile.id).filter(Animal.id == animal_id).first()
     if row is None:
         raise NotFoundError("Assigned animal not found.")
-    return _animal_item(db, *row)
+    return _animal_item(db, doctor_profile.id, *row)
 
 
 def get_assigned_animal_history(db: Session, user_id: uuid.UUID, animal_id: uuid.UUID):

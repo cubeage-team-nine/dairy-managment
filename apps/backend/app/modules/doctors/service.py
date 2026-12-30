@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.common.pagination import PaginatedResponse
 from app.core.constants import AccountStatus
 from app.core.exceptions import ConflictError, NotFoundError
+from app.modules.auth.service import split_name
 from app.modules.doctors import repository
 from app.modules.doctors.schema import AdminDoctorListItem
 from app.modules.doctors.photo_storage import save_doctor_photo, delete_doctor_photo, doctor_photo_path
@@ -24,6 +25,8 @@ def _profile_response(profile):
         "specialization": profile.specialization,
         "registration_number": profile.registration_number,
         "experience_years": profile.experience_years,
+        "latitude": profile.latitude,
+        "longitude": profile.longitude,
         "address": profile.address,
         "village": profile.village,
         "district": profile.district,
@@ -51,6 +54,9 @@ def update_my_doctor_availability(db: Session, user_id: uuid.UUID, is_available:
         raise NotFoundError("Doctor profile not found.")
     profile.is_available = is_available
     db.commit()
+    if not is_available:
+        from app.modules.doctor_requests.dispatch import reconcile
+        reconcile(db)
     db.refresh(profile)
     return _profile_response(profile)
 
@@ -92,7 +98,17 @@ def update_my_doctor_profile(
     if profile is None:
         raise NotFoundError("Doctor profile not found.")
 
+    if (update_data.get("latitude", profile.latitude) is None) != (update_data.get("longitude", profile.longitude) is None):
+        raise ConflictError("Enter both coordinates or clear both for manual selection only.")
     profile_updates = dict(update_data)
+    parts = ("first_name", "middle_name", "last_name")
+    if "full_name" in profile_updates:
+        profile_updates.update(zip(parts, split_name(profile_updates["full_name"])))
+    elif any(key in profile_updates for key in parts):
+        values = [profile_updates.get(key, getattr(profile, key)) for key in parts]
+        profile_updates["full_name"] = " ".join(value for value in values if value)
+        if len(profile_updates["full_name"]) > 150:
+            raise ConflictError("Full name cannot exceed 150 characters.")
     user = profile.user
     for field in ("full_name", "email", "mobile_number"):
         if field in profile_updates:
@@ -103,6 +119,8 @@ def update_my_doctor_profile(
         profile=profile,
         update_data=profile_updates,
     )
+    from app.modules.doctor_requests.dispatch import reconcile
+    reconcile(db)
     return _profile_response(profile)
 
 

@@ -7,4 +7,4 @@ export const createPan = (payload) => withMutationToast(api.post('/pans', payloa
 
 export const updatePan = (id, payload) => api.put(`/pans/${id}`, payload)
 
-export const deletePan = (id) => withMutationToast(api.delete(`/pans/${id}`), { success: 'Pen removed successfully!', error: 'Failed to remove pen.' })
+export const archivePan = (id) => withMutationToast(api.delete(`/pans/${id}`), { success: 'Pen archived successfully!', error: 'Failed to archive pen.' })

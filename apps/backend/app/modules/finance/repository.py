@@ -6,19 +6,19 @@ from sqlalchemy.orm import Session
 from app.modules.farms.model import Farm
 from app.modules.animals.model import Animal
 from app.modules.finance.model import FarmExpense
-from app.modules.milk.model import MilkRecord
+from app.modules.milk.model import MilkRecord, MilkSupply
 
 
 def get_milk_value_totals(db: Session, farmer_id, month_start: date, as_of: date):
     total_value, current_month_value = (
         db.query(
-            func.coalesce(func.sum(MilkRecord.milk_value), 0),
+            func.coalesce(func.sum(MilkSupply.amount), 0),
             func.coalesce(
                 func.sum(
                     case(
                         (
-                            MilkRecord.record_date >= month_start,
-                            MilkRecord.milk_value,
+                            MilkSupply.supply_date >= month_start,
+                            MilkSupply.amount,
                         ),
                         else_=0,
                     )
@@ -26,10 +26,11 @@ def get_milk_value_totals(db: Session, farmer_id, month_start: date, as_of: date
                 0,
             ),
         )
+        .join(MilkRecord, MilkRecord.id == MilkSupply.record_id)
         .join(Farm, MilkRecord.farm_id == Farm.id)
         .filter(
             Farm.farmer_id == farmer_id,
-            MilkRecord.record_date <= as_of,
+            MilkSupply.supply_date <= as_of,
         )
         .one()
     )
@@ -66,14 +67,3 @@ def create_expense(db: Session, farmer_id, data):
     db.refresh(expense)
     row = _expense_query(db, farmer_id).filter(FarmExpense.id == expense.id).first()
     return row
-
-
-def save_expense(db: Session, expense, farmer_id):
-    db.commit()
-    db.refresh(expense)
-    return _expense_query(db, farmer_id).filter(FarmExpense.id == expense.id).first()
-
-
-def delete_expense(db: Session, expense):
-    db.delete(expense)
-    db.commit()

@@ -1,6 +1,5 @@
 // src/modules/doctor-requests/components/LabInfoModal.jsx
-import React from 'react';
-import { X, Activity, Phone, MapPin, CheckCircle, Clock } from 'lucide-react';
+import { X, Activity, Phone, MapPin, CheckCircle } from 'lucide-react';
 
 export default function LabInfoModal({ lab, onClose }) {
   if (!lab) return null;

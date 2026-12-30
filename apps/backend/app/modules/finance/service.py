@@ -1,16 +1,15 @@
 import uuid
 from datetime import date
-from decimal import Decimal, ROUND_HALF_UP
 
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import NotFoundError, ConflictError
+from app.modules.finance.model import FarmExpense
+from app.modules.farms.model import Farm
+from app.modules.users.model import User
 from app.modules.dashboard.repository import get_farmer_profile
 from app.modules.animals.repository import get_animal_by_id_and_farmer
-from app.modules.farms import repository as farms_repository
 from app.modules.finance import repository
-from app.modules.milk import repository as milk_repository
-from app.modules.milk.service import create_farmer_milk_record
 
 
 def get_farmer_milk_income_summary(db: Session, user_id: uuid.UUID):
@@ -47,6 +46,9 @@ def _expense_item(row):
     expense, animal_tag = row
     return {
         "id": expense.id,
+        "farm_id": expense.farm_id,
+        "reversal_date": expense.reversal_date,
+        "reversal_reason": expense.reversal_reason,
         "title": expense.title,
         "category": expense.category,
         "amount": expense.amount,
@@ -66,82 +68,39 @@ def list_farmer_expenses(db: Session, user_id: uuid.UUID, start_date=None, end_d
 
 def create_farmer_expense(db: Session, user_id: uuid.UUID, data: dict):
     farmer = _get_farmer(db, user_id)
-    animal_id = data.get("animal_id")
-    if animal_id is not None and get_animal_by_id_and_farmer(db, animal_id, farmer.id) is None:
-        raise NotFoundError("Animal not found.")
+    db.query(User.id).filter_by(id=user_id).with_for_update().one()
+    prior = db.query(FarmExpense).filter_by(farmer_id=farmer.id, submission_id=data["submission_id"]).first()
+    if prior:
+        if any(getattr(prior, k) != v for k, v in data.items() if k != "farm_id" or v):
+            raise ConflictError("Submission already posted with different details.")
+        return _expense_item(repository.get_expense(db, farmer.id, prior.id))
+    if data["expense_date"] > date.today():
+        raise ConflictError("Post actual expenses through today.")
+    if data.get("animal_id"):
+        animal = get_animal_by_id_and_farmer(db, data["animal_id"], farmer.id)
+        if animal is None:
+            raise NotFoundError("Animal not found.")
+        db.refresh(animal, with_for_update=True)
+        if data.get("farm_id") and data["farm_id"] != animal.pan.farm_id:
+            raise ConflictError("Choose an animal from this farm.")
+        data.update(farm_id=animal.pan.farm_id, pan_id=animal.pan_id)
+    elif not data.get("farm_id") or not db.query(Farm.id).filter_by(id=data["farm_id"], farmer_id=farmer.id).first():
+        raise ConflictError("Choose your farm for this shared expense.")
     return _expense_item(repository.create_expense(db, farmer.id, data))
 
 
-def update_farmer_expense(db: Session, user_id: uuid.UUID, expense_id: uuid.UUID, data: dict):
-    farmer = _get_farmer(db, user_id)
-    row = repository.get_expense(db, farmer.id, expense_id)
-    if row is None:
+def reverse_expense(db, user_id, expense_id, payload):
+    owner = _get_farmer(db, user_id).id
+    expense = db.query(FarmExpense).filter_by(id=expense_id, farmer_id=owner).with_for_update().first()
+    if expense is None:
         raise NotFoundError("Expense not found.")
-    expense, _ = row
-    if "animal_id" in data and data["animal_id"] is not None:
-        if get_animal_by_id_and_farmer(db, data["animal_id"], farmer.id) is None:
-            raise NotFoundError("Animal not found.")
-    for field, value in data.items():
-        setattr(expense, field, value)
-    return _expense_item(repository.save_expense(db, expense, farmer.id))
-
-
-def delete_farmer_expense(db: Session, user_id: uuid.UUID, expense_id: uuid.UUID):
-    farmer = _get_farmer(db, user_id)
-    row = repository.get_expense(db, farmer.id, expense_id)
-    if row is None:
-        raise NotFoundError("Expense not found.")
-    repository.delete_expense(db, row[0])
-
-
-def _manual_income_record(db: Session, user_id: uuid.UUID, record_id: uuid.UUID):
-    farmer = _get_farmer(db, user_id)
-    record = milk_repository.get_milk_record_by_id_and_farmer(db, record_id, farmer.id)
-    if record is None or record.milk_session not in ("Morning", "Evening"):
-        raise NotFoundError("Manual milk income record not found.")
-    return farmer, record
-
-
-def create_farmer_milk_income(db: Session, user_id: uuid.UUID, data: dict):
-    farmer = _get_farmer(db, user_id)
-    farms = farms_repository.get_farms_by_farmer(db, farmer.id)
-    if not farms:
-        raise NotFoundError("Create a farm before adding milk income.")
-    quantity = data["quantity"]
-    session = data["milk_session"]
-    record_data = {
-        "farm_id": farms[0].id,
-        "animal_id": None,
-        "record_date": data["record_date"],
-        "morning_quantity": quantity if session == "Morning" else None,
-        "evening_quantity": quantity if session == "Evening" else None,
-        "milk_rate": data["milk_rate"],
-        "milk_session": session,
-        "customer_name": data.get("customer_name"),
-        "description": data.get("description"),
-    }
-    return create_farmer_milk_record(db, user_id, record_data)
-
-
-def update_farmer_milk_income(db: Session, user_id: uuid.UUID, record_id: uuid.UUID, data: dict):
-    _, record = _manual_income_record(db, user_id, record_id)
-    quantity = data.get("quantity", record.total_quantity)
-    session = data.get("milk_session", record.milk_session)
-    rate = data.get("milk_rate", record.milk_rate)
-    update_data = {
-        "morning_quantity": quantity if session == "Morning" else None,
-        "evening_quantity": quantity if session == "Evening" else None,
-        "total_quantity": Decimal(str(quantity)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP),
-        "milk_rate": Decimal(str(rate)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP),
-        "milk_value": (Decimal(str(quantity)) * Decimal(str(rate))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP),
-        "milk_session": session,
-    }
-    for field in ("record_date", "customer_name", "description"):
-        if field in data:
-            update_data[field] = data[field]
-    return milk_repository.update_milk_record(db, record, update_data)
-
-
-def delete_farmer_milk_income(db: Session, user_id: uuid.UUID, record_id: uuid.UUID):
-    _, record = _manual_income_record(db, user_id, record_id)
-    milk_repository.delete_milk_record(db, record)
+    if expense.reversal_date:
+        if (expense.reversal_date, expense.reversal_reason) != (payload.reversal_date, payload.reversal_reason):
+            raise ConflictError("An expense can be reversed only once.")
+    else:
+        if not expense.expense_date <= payload.reversal_date <= date.today():
+            raise ConflictError("Reversal must fall between the posting date and today.")
+        expense.reversal_date = payload.reversal_date
+        expense.reversal_reason = payload.reversal_reason
+        db.commit()
+    return _expense_item(repository.get_expense(db, owner, expense_id))

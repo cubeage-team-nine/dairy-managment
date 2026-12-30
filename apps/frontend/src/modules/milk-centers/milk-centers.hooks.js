@@ -1,4 +1,4 @@
-﻿// Custom React hooks for the Milk Centers module.
+// Custom React hooks for the Milk Centers module.
 // Wraps milk-centers.service.js for clean component usage.
 
 import { useCallback, useEffect, useState } from 'react'
@@ -17,7 +17,7 @@ import {
 export function useMilkCenters(sampleData = []) {
   const [centers, setCenters] = useState(sampleData)
   const [loading, setLoading] = useState(false)
-  const [error, setError]     = useState('')
+  const [error] = useState('')
 
   // Fetch from backend on mount; silently fall back to sample data on error
   useEffect(() => {

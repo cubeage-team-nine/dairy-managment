@@ -78,12 +78,12 @@ const socialLinks = [
 export function Footer() {
   return (
     <footer className="hero-gradient overflow-hidden rounded-t-[28px] text-white">
-      <div className="mx-auto max-w-7xl px-6 pt-14 sm:px-8 lg:px-10 lg:pt-16">
+      <div className="mx-auto max-w-7xl px-6 pt-8 sm:px-8 lg:px-10 lg:pt-10">
         {/* =====================================================
             MAIN FOOTER
         ====================================================== */}
 
-        <div className="grid gap-12 lg:grid-cols-12 lg:gap-8">
+        <div className="grid gap-7 lg:grid-cols-12 lg:gap-7">
           {/* ===================================================
               BRAND
           ==================================================== */}
@@ -279,7 +279,7 @@ export function Footer() {
 
         <div
           className="
-            mt-14 flex flex-col gap-4
+            mt-8 flex flex-col gap-4
             border-t border-white/15
             py-7
             font-body text-sm text-white/70

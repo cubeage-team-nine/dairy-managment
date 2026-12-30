@@ -1,4 +1,3 @@
-import React from 'react'
 import Hero from '../components/home/Hero'
 import Card from '../components/home/Card'
 import CoreModule from '../components/home/CoreModule'

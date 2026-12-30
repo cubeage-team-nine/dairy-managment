@@ -32,6 +32,7 @@ class PregnancyStatus(str, enum.Enum):
 
 
 class RequestStatus(str, enum.Enum):
+    UNAVAILABLE = "UNAVAILABLE"
     PENDING = "PENDING"
     ACCEPTED = "ACCEPTED"
     REJECTED = "REJECTED"

@@ -1,4 +1,3 @@
-import React from "react";
 
 const WhyUs = () => {
   const reasons = [
@@ -68,9 +67,9 @@ const WhyUs = () => {
   ];
 
   return (
-    <section className="w-full bg-[#f7f8ee] px-6 py-[66px] pb-[75px] max-[650px]:px-[18px] max-[650px]:py-[52px] max-[650px]:pb-[60px] max-[400px]:px-[15px]">
+    <section className="w-full bg-[#f7f8ee] px-6 max-[650px]:px-[18px] max-[400px]:px-[15px] marketing-section">
       <div className="mx-auto w-full max-w-[1296px]">
-        <div className="mb-[42px] max-[650px]:mb-[30px]">
+        <div className="marketing-section-heading">
           <span className="mb-[21px] inline-flex items-center rounded-full bg-[#def1de] px-[15px] py-2 font-sans text-[11px] font-semibold tracking-[0.7px] text-[#214a2c]">
             WHY US
           </span>

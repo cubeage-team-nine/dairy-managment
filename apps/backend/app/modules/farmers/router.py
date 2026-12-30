@@ -24,10 +24,11 @@ router = APIRouter(dependencies=[Depends(require_roles(UserRole.ADMIN))])
 
 @router.get("", response_model=PaginatedResponse[FarmerListItem])
 def list_farmers_route(
+    search: str = "",
     pagination: PaginationParams = Depends(),
     db: Session = Depends(get_db),
 ) -> PaginatedResponse[FarmerListItem]:
-    return get_farmers_page(db, pagination.page, pagination.page_size)
+    return get_farmers_page(db, pagination.page, pagination.page_size, search)
 
 
 @router.get("/{farmer_id}", response_model=FarmerDetailResponse)

@@ -7,12 +7,29 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from app.core.constants import AnimalStatus, Gender
 
 
-class AnimalCreate(BaseModel):
+class AnimalTransfer(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    from_pan_id: uuid.UUID
+    to_pan_id: uuid.UUID
+    reason: str | None = Field(default=None, max_length=255)
+
+
+class AnimalDates(BaseModel):
+    @field_validator("date_of_birth", check_fields=False)
+    @classmethod
+    def validate_birth(cls, value):
+        if value and value > date.today():
+            raise ValueError("Date of birth cannot be in the future.")
+        return value
+
+
+class AnimalCreate(AnimalDates):
     model_config = ConfigDict(extra="forbid")
 
     pan_id: uuid.UUID
     tag_number: str = Field(min_length=1, max_length=100)
     animal_type: str = Field(min_length=1, max_length=50)
+    category: str | None = Field(default=None, max_length=40)
     breed: str | None = Field(default=None, max_length=100)
     date_of_birth: date | None = None
     gender: Gender
@@ -33,11 +50,19 @@ class AnimalCreate(BaseModel):
         return value.strip() or None if value is not None else None
 
 
-class AnimalUpdate(BaseModel):
+class AnimalUpdate(AnimalDates):
+    @field_validator("tag_number", "animal_type", "gender", "status")
+    @classmethod
+    def validate_required(cls, value):
+        if value is None:
+            raise ValueError("A value is required.")
+        return value
+
     model_config = ConfigDict(extra="forbid")
 
     tag_number: str | None = Field(default=None, min_length=1, max_length=100)
     animal_type: str | None = Field(default=None, min_length=1, max_length=50)
+    category: str | None = Field(default=None, max_length=40)
     breed: str | None = Field(default=None, max_length=100)
     date_of_birth: date | None = None
     gender: Gender | None = None
@@ -68,6 +93,7 @@ class AnimalResponse(BaseModel):
     pan_id: uuid.UUID
     tag_number: str
     animal_type: str
+    category: str | None = Field(default=None, max_length=40)
     breed: str | None = None
     date_of_birth: date | None = None
     gender: Gender

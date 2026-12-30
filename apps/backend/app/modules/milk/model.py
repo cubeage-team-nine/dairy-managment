@@ -33,3 +33,24 @@ class MilkRecord(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         Index("ix_milk_records_farm_id", "farm_id"),
         Index("ix_milk_records_record_date", "record_date"),
     )
+
+
+
+class MilkSupply(Base, UUIDPrimaryKeyMixin):
+    __tablename__ = "milk_supplies"
+
+    record_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("milk_records.id"), index=True)
+    center_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("milk_centers.id"), index=True)
+    supply_date: Mapped[date] = mapped_column(Date)
+    litres = mapped_column(Numeric(10, 2), nullable=False)
+    rate = mapped_column(Numeric(10, 2), nullable=False)
+    amount = mapped_column(Numeric(18, 2), nullable=False)
+    receipts: Mapped[list["MilkReceipt"]] = relationship(lazy="selectin", order_by="MilkReceipt.payment_date")
+
+
+class MilkReceipt(Base, UUIDPrimaryKeyMixin):
+    __tablename__ = "milk_receipts"
+
+    supply_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("milk_supplies.id"), index=True)
+    payment_date: Mapped[date] = mapped_column(Date)
+    amount = mapped_column(Numeric(18, 2), nullable=False)

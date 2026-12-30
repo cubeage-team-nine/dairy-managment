@@ -1,41 +1,6 @@
-import React, { useState } from "react";
-
 const ContactPage = () => {
-  const [formData, setFormData] = useState({
-    name: "",
-    mobile: "",
-    email: "",
-    subject: "",
-    message: "",
-  });
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-
-    console.log("Contact Form Submitted:", formData);
-
-    alert("Thank you! Your message has been sent successfully.");
-
-    setFormData({
-      name: "",
-      mobile: "",
-      email: "",
-      subject: "",
-      message: "",
-    });
-  };
-
   return (
-    <main className="min-h-screen bg-[#f8f9f3] px-4 py-10 font-sans text-[#202820] sm:px-6 sm:py-12 lg:px-10 lg:py-[55px]">
+    <main className="marketing-section bg-[#f8f9f3] px-4 font-sans text-[#202820] sm:px-6 lg:px-10">
       <div className="mx-auto grid max-w-[1080px] grid-cols-1 items-start gap-7 lg:grid-cols-[1.15fr_0.85fr]">
 
         {/* ================= LEFT: CONTACT FORM ================= */}
@@ -47,10 +12,10 @@ const ContactPage = () => {
           </h1>
 
           <p className="mb-7 text-[13px] leading-[1.5] text-[#777d76]">
-            Fields marked with an asterisk are required.
+            Online messages are unavailable. Please use the phone number or email listed under Contact information.
           </p>
 
-          <form onSubmit={handleSubmit}>
+          <fieldset disabled className="min-w-0 cursor-not-allowed">
 
             {/* Name + Mobile */}
             <div className="grid grid-cols-1 gap-0 sm:grid-cols-2 sm:gap-[18px]">
@@ -64,10 +29,7 @@ const ContactPage = () => {
                 <input
                   type="text"
                   name="name"
-                  value={formData.name}
-                  onChange={handleChange}
                   placeholder="Sanjay Patil"
-                  required
                   className="h-11 w-full rounded-[15px] border border-[#dfe3db] bg-[#fcfcf8] px-[15px] text-[13px] text-[#263027] outline-none transition-all duration-200 placeholder:text-[#b7bbb5] focus:border-[#31934a] focus:bg-white focus:ring-[3px] focus:ring-[#31934a]/10"
                 />
               </div>
@@ -81,10 +43,7 @@ const ContactPage = () => {
                 <input
                   type="tel"
                   name="mobile"
-                  value={formData.mobile}
-                  onChange={handleChange}
                   placeholder="+919876543210"
-                  required
                   className="h-11 w-full rounded-[15px] border border-[#dfe3db] bg-[#fcfcf8] px-[15px] text-[13px] text-[#263027] outline-none transition-all duration-200 placeholder:text-[#b7bbb5] focus:border-[#31934a] focus:bg-white focus:ring-[3px] focus:ring-[#31934a]/10"
                 />
               </div>
@@ -100,10 +59,7 @@ const ContactPage = () => {
               <input
                 type="email"
                 name="email"
-                value={formData.email}
-                onChange={handleChange}
                 placeholder="you@farm.com"
-                required
                 className="h-11 w-full rounded-[15px] border border-[#dfe3db] bg-[#fcfcf8] px-[15px] text-[13px] text-[#263027] outline-none transition-all duration-200 placeholder:text-[#b7bbb5] focus:border-[#31934a] focus:bg-white focus:ring-[3px] focus:ring-[#31934a]/10"
               />
             </div>
@@ -117,10 +73,7 @@ const ContactPage = () => {
               <input
                 type="text"
                 name="subject"
-                value={formData.subject}
-                onChange={handleChange}
                 placeholder="Demo for a 60-cow farm"
-                required
                 className="h-11 w-full rounded-[15px] border border-[#dfe3db] bg-[#fcfcf8] px-[15px] text-[13px] text-[#263027] outline-none transition-all duration-200 placeholder:text-[#b7bbb5] focus:border-[#31934a] focus:bg-white focus:ring-[3px] focus:ring-[#31934a]/10"
               />
             </div>
@@ -133,18 +86,16 @@ const ContactPage = () => {
 
               <textarea
                 name="message"
-                value={formData.message}
-                onChange={handleChange}
                 placeholder="Tell us about your herd size, current records and what you'd like to improve."
-                required
                 className="min-h-[117px] w-full resize-y rounded-[15px] border border-[#dfe3db] bg-[#fcfcf8] px-[15px] py-[14px] text-[13px] leading-[1.5] text-[#263027] outline-none transition-all duration-200 placeholder:text-[#b7bbb5] focus:border-[#31934a] focus:bg-white focus:ring-[3px] focus:ring-[#31934a]/10"
               />
             </div>
 
             {/* Submit Button */}
             <button
-              type="submit"
-              className="mt-0.5 inline-flex min-w-[185px] items-center justify-center gap-2.5 rounded-full bg-gradient-to-br from-[#116d35] to-[#45a63c] px-7 py-3.5 text-[14px] font-semibold text-white shadow-[0_7px_17px_rgba(35,117,54,0.17)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_20px_rgba(35,117,54,0.24)] active:translate-y-0 sm:min-w-[185px]"
+              type="button"
+              disabled
+              className="mt-0.5 inline-flex min-w-[185px] cursor-not-allowed items-center justify-center gap-2.5 rounded-full bg-gray-200 px-7 py-3.5 text-[14px] font-semibold text-gray-600"
             >
               <span>Send message</span>
 
@@ -164,7 +115,7 @@ const ContactPage = () => {
               </svg>
             </button>
 
-          </form>
+          </fieldset>
         </section>
 
         {/* ================= RIGHT SIDEBAR ================= */}

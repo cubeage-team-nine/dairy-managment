@@ -1,3 +1,4 @@
+import { formError } from '../formErrors.js'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { LockKeyhole, Mail, Stethoscope, Users } from 'lucide-react'
@@ -38,13 +39,15 @@ function LoginPage() {
     }
   }
 
+  const isDoctor = loginRole === USER_ROLES.DOCTOR
   const handleSubmit = async (event) => {
     event.preventDefault()
     setError('')
 
     const formData = new FormData(event.target)
+    const identifier = formData.get('email').trim()
     const payload = {
-      email: formData.get('email'),
+      [isDoctor && !identifier.includes('@') ? 'mobile_number' : 'email']: identifier,
       password: formData.get('password'),
       ...(loginRole === USER_ROLES.ADMIN ? {} : { role: loginRole }),
     }
@@ -60,21 +63,22 @@ function LoginPage() {
         return
       }
       login(data.user, data.access_token, formData.get('remember_me') === 'on')
-      navigate(ROLE_HOME_ROUTE[data.user.role] ?? RoutePath.HOME)
+      const needsFarm = data.user.role === USER_ROLES.FARMER && data.user.has_farm === false
+      navigate(needsFarm ? RoutePath.FARMER_FARM : ROLE_HOME_ROUTE[data.user.role] ?? RoutePath.HOME)
     } catch (err) {
-      setError(err.response?.data?.detail || 'Login failed. Please try again.')
+      setError(formError(err, 'Login failed. Please try again.'))
     } finally {
       setIsSubmitting(false)
     }
   }
 
   return (
-    <main className="min-h-screen bg-background lg:grid lg:grid-cols-2">
+    <main className="dairy-auth min-h-screen lg:grid lg:grid-cols-2">
       <AuthMarketingPanel />
 
       <section className="flex min-h-screen flex-col">
-        <div className="flex flex-1 items-center justify-center px-5 py-10 sm:px-8 md:py-14 lg:px-12">
-          <div className="w-full max-w-md">
+        <div className="flex flex-1 items-center justify-center px-5 py-6 sm:px-8 md:py-8 lg:px-12">
+          <div className="dairy-auth-card w-full max-w-md">
             <div className="mb-8">
               <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
                 Welcome Back
@@ -123,11 +127,11 @@ function LoginPage() {
               <FormInput
                 id="email"
                 name="email"
-                type="email"
-                label="Email Address"
+                type={isDoctor ? "text" : "email"}
+                label={isDoctor ? "Email or mobile number" : "Email Address"}
                 icon={Mail}
-                autoComplete="email"
-                placeholder="jane@greenvalley.com"
+                autoComplete="username"
+                placeholder={isDoctor ? "Email or mobile number" : "jane@greenvalley.com"}
                 defaultValue={location.state?.email ?? ''}
                 required
               />

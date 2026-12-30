@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Search, SlidersHorizontal, MoreHorizontal,
   Users, UserCheck, UserX, RefreshCw, AlertCircle, Eye,
@@ -37,7 +37,7 @@ const SkeletonRow = () => (
 export default function AdminFarmersPage() {
   const [items, setItems]           = useState([])
   const [total, setTotal]           = useState(0)
-  const [totalPages, setTotalPages] = useState(1)
+  const [revision, setRevision] = useState(0)
   const [page, setPage]             = useState(1)
   const pageSize                    = 10
 
@@ -46,7 +46,8 @@ export default function AdminFarmersPage() {
   const [filter, setFilter]         = useState('All')
   const [showFilter, setShowFilter] = useState(false)
 
-  const [loading, setLoading]       = useState(true)
+  const [fetching, setFetching]     = useState(true)
+  const loading = fetching || search !== debouncedSearch
   const [error, setError]           = useState('')
   const [actionError, setActionError] = useState('')
 
@@ -61,24 +62,32 @@ export default function AdminFarmersPage() {
     return () => clearTimeout(t)
   }, [search])
 
-  const loadFarmers = useCallback(async () => {
-    setLoading(true)
-    setError('')
-    try {
-      const params = { page, page_size: pageSize }
-      if (debouncedSearch) params.search = debouncedSearch
-      const { data } = await getFarmers(params)
-      setItems(data.items ?? [])
-      setTotal(data.total ?? 0)
-      setTotalPages(data.total_pages ?? 1)
-    } catch (err) {
-      setError(err.response?.data?.detail || 'Unable to load farmers.')
-    } finally {
-      setLoading(false)
-    }
-  }, [page, debouncedSearch])
+  const refresh = () => setRevision((value) => value + 1)
 
-  useEffect(() => { loadFarmers() }, [loadFarmers])
+  useEffect(() => {
+    let current = true
+    async function loadFarmers() {
+      setFetching(true)
+      setError('')
+      try {
+        const params = { page, page_size: pageSize }
+        if (debouncedSearch) params.search = debouncedSearch
+        const { data } = await getFarmers(params)
+        if (!current) return
+        setItems(data.items ?? [])
+        setTotal(data.total ?? 0)
+      } catch (err) {
+        if (!current) return
+        setItems([])
+        setTotal(0)
+        setError(err.response?.data?.detail || 'Unable to load farmers.')
+      } finally {
+        if (current) setFetching(false)
+      }
+    }
+    loadFarmers()
+    return () => { current = false }
+  }, [page, debouncedSearch, revision])
 
   // client-side status filter (data is already paginated by backend search)
   const filtered = filter === 'All'
@@ -106,7 +115,7 @@ export default function AdminFarmersPage() {
     setActionError('')
     try {
       await updateFarmerStatus(farmer.id, { status: newStatus })
-      await loadFarmers()
+      refresh()
     } catch (err) {
       setActionError(err.response?.data?.detail || 'Status update failed.')
     }
@@ -118,7 +127,7 @@ export default function AdminFarmersPage() {
 
   return (
     <div className="min-h-screen bg-[#f7f8f3] text-gray-800">
-      <main className="p-8 space-y-6">
+      <main className="space-y-4 p-3 md:p-4">
 
         {/* ── Header ───────────────────────────────────────────────────── */}
         <div className="flex flex-wrap justify-between items-start gap-4">
@@ -130,7 +139,7 @@ export default function AdminFarmersPage() {
           </div>
           <button
             type="button"
-            onClick={loadFarmers}
+            onClick={refresh}
             disabled={loading}
             className="flex items-center gap-2 rounded-xl border bg-white px-5 py-3 text-sm font-medium hover:border-green-700 hover:text-green-700 disabled:opacity-50"
           >
@@ -164,7 +173,7 @@ export default function AdminFarmersPage() {
             <Search className="absolute left-3 top-3 text-gray-400" size={18} />
             <input
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => { setMenu(null); setSearch(e.target.value) }}
               placeholder="Search by name, village, mobile..."
               className="w-full bg-white border rounded-xl py-3 pl-10 pr-3 text-sm outline-none focus:border-green-700"
             />
@@ -284,7 +293,7 @@ export default function AdminFarmersPage() {
               page={page}
               pageSize={pageSize}
               total={total}
-              onPageChange={(p) => setPage(p)}
+              onPageChange={(p) => { setMenu(null); setPage(p) }}
             />
           </div>
         </div>
@@ -314,6 +323,9 @@ export default function AdminFarmersPage() {
                 ['Email',    selected.email ?? '—'],
                 ['Village',  selected.village ?? '—'],
                 ['Pincode',  selected.pincode ?? '—'],
+                ['Plan',     selected.plan ?? 'FREE'],
+                ['Farms',    selected.farms_count ?? selected.farms?.length ?? 0],
+                ['PANs',     selected.pans_count ?? 0],
                 ['Animals',  selected.animals_count ?? 0],
                 ['Verified', selected.is_verified ? 'Yes' : 'No'],
               ].map(([label, value]) => (

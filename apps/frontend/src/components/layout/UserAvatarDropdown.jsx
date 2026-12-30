@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { User, LogOut, ChevronDown } from 'lucide-react'
+import { User, LogOut, ChevronDown, Settings } from 'lucide-react'
 import { useAuth } from '../../core/hooks/useAuth.js'
-import RoutePath from '../../core/constants/routes.constant.js'
+import { t } from '../../modules/access/language.js'
+import RoutePath, { ROLE_SETTINGS_ROUTE } from '../../core/constants/routes.constant.js'
 
 function getInitials(name) {
-  if (!name) return '?'
+  if (!name?.trim()) return '?'
   const parts = name.trim().split(/\s+/)
   const initials = parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : parts[0][0]
   return initials.toUpperCase()
@@ -16,6 +17,9 @@ function UserAvatarDropdown() {
   const navigate = useNavigate()
   const [isOpen, setIsOpen] = useState(false)
   const containerRef = useRef(null)
+  const triggerRef = useRef(null)
+  const name = user?.full_name || user?.name || user?.email || t("Account")
+  const settingsPath = ROLE_SETTINGS_ROUTE[user?.role]
 
   useEffect(() => {
     if (!isOpen) return
@@ -26,13 +30,24 @@ function UserAvatarDropdown() {
       }
     }
 
+    const handleEscape = (event) => {
+      if (event.key !== 'Escape') return
+      event.stopPropagation()
+      setIsOpen(false)
+      triggerRef.current?.focus()
+    }
+
     document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
+    document.addEventListener('keydown', handleEscape)
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('keydown', handleEscape)
+    }
   }, [isOpen])
 
   const handleViewProfile = () => {
     setIsOpen(false)
-    navigate(RoutePath.PROFILE)
+    navigate(user?.role === 'DOCTOR' ? RoutePath.DOCTOR_PROFILE : RoutePath.PROFILE)
   }
 
   const handleLogout = async () => {
@@ -44,48 +59,55 @@ function UserAvatarDropdown() {
   return (
     <div ref={containerRef} className="relative">
       <button
+        ref={triggerRef}
         type="button"
+        aria-label={t("Account menu")}
         onClick={() => setIsOpen((prev) => !prev)}
-        className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 transition hover:bg-muted"
-        aria-haspopup="menu"
+        className="flex min-h-11 max-w-48 items-center gap-2 rounded-xl px-1.5 transition hover:bg-primary-soft sm:px-2"
         aria-expanded={isOpen}
       >
-        <span className="flex size-9 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
-          {getInitials(user?.full_name)}
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#1b4332] text-xs font-semibold text-white">
+          {getInitials(name)}
         </span>
-        <ChevronDown className={`size-4 text-muted-foreground transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+        <span className="hidden min-w-0 truncate text-sm font-semibold text-foreground lg:block">{name}</span>
+        <ChevronDown className={`hidden size-4 shrink-0 text-muted-foreground transition-transform sm:block ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
       {isOpen && (
         <div
-          role="menu"
-          className="absolute right-0 z-50 mt-2 w-56 overflow-hidden rounded-lg border border-border bg-card shadow-lg"
+          className="absolute right-0 z-50 mt-2 w-60 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-border bg-card shadow-lg"
         >
           <div className="border-b border-border px-4 py-3">
             <p className="truncate text-sm font-semibold text-foreground">
-              {user?.full_name ?? 'User'}
+              {name}
             </p>
             <p className="truncate text-xs text-muted-foreground">{user?.email}</p>
           </div>
 
           <button
             type="button"
-            role="menuitem"
             onClick={handleViewProfile}
             className="flex w-full items-center gap-2 px-4 py-2.5 text-sm font-medium text-foreground transition hover:bg-muted"
           >
             <User className="size-4" />
-            View Profile
+            {t("View Profile")}
           </button>
+
+          {settingsPath && (
+            <button type="button" onClick={() => { setIsOpen(false); navigate(settingsPath) }}
+              className="flex min-h-11 w-full items-center gap-2 px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted">
+              <Settings className="size-4" aria-hidden="true" />
+              {t("Settings")}
+            </button>
+          )}
 
           <button
             type="button"
-            role="menuitem"
             onClick={handleLogout}
             className="flex w-full items-center gap-2 px-4 py-2.5 text-sm font-medium text-destructive transition hover:bg-muted"
           >
             <LogOut className="size-4" />
-            Logout
+            {t("Logout")}
           </button>
         </div>
       )}

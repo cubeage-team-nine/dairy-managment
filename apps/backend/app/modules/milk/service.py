@@ -4,10 +4,27 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import AppError, ConflictError, NotFoundError
 from app.modules.dashboard.repository import get_farmer_profile
 from app.modules.farms import repository as farms_repository
 from app.modules.milk import repository
+from app.modules.milk.model import MilkSupply
+from app.modules.animals.model import Animal
+from app.core.constants import AnimalStatus, Gender
+
+
+def require_producer(db, animal_id, farm_id):
+    if animal_id is None:
+        raise ConflictError("Select a milking cow or buffalo.")
+    animal = db.get(Animal, animal_id, with_for_update=True, populate_existing=True)
+    if animal is None or animal.pan.farm_id != farm_id:
+        raise NotFoundError("Animal not found in this farm.")
+    categories = {"COW": "MILKING_COW", "BUFFALO": "MILKING_BUFFALO"}
+    if (animal.status != AnimalStatus.ACTIVE or animal.gender != Gender.FEMALE
+            or animal.animal_type.upper() not in categories
+            or animal.category != categories[animal.animal_type.upper()]):
+        raise ConflictError("Select an active milking cow or milking buffalo.")
+
 
 
 def _get_farmer(db: Session, user_id: uuid.UUID):
@@ -31,6 +48,10 @@ def _set_calculated_totals(record_data: dict, existing=None):
         morning_value = Decimal(str(morning or 0)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         evening_value = Decimal(str(evening or 0)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         total = morning_value + evening_value
+    if total is None:
+        raise AppError("Enter a morning or evening quantity. Zero is allowed.")
+    if total > Decimal("99999999.99"):
+        raise AppError("Combined quantity exceeds the supported range.")
     record_data["total_quantity"] = total
 
     rate = record_data.get(
@@ -45,6 +66,8 @@ def _set_calculated_totals(record_data: dict, existing=None):
             Decimal("0.01"),
             rounding=ROUND_HALF_UP,
         )
+        if record_data["milk_value"] > Decimal("9999999999.99"):
+            raise AppError("Milk value exceeds the supported range.")
     else:
         record_data["milk_value"] = None
 
@@ -83,6 +106,8 @@ def create_farmer_milk_record(
     user_id: uuid.UUID,
     record_data: dict,
 ):
+    if record_data.get("milk_session") is not None:
+        raise ConflictError("Record a supply against production for milk income.")
     farmer = _get_farmer(db, user_id)
     farm = farms_repository.get_farm_by_id_and_farmer(
         db=db,
@@ -92,16 +117,49 @@ def create_farmer_milk_record(
     if farm is None:
         raise NotFoundError("Farm not found.")
 
+    # A retry may arrive after the animal has moved to another farm.
+    if record_data.get("submission_id"):
+        prior_id = uuid.uuid5(user_id, f"milk:{record_data['submission_id']}")
+        prior = repository.get_milk_record_by_id_and_farmer(db, prior_id, farmer.id)
+        if prior is not None:
+            retry = dict(record_data)
+            retry.pop("submission_id")
+            _set_calculated_totals(retry)
+            if _matches_submission(prior, retry):
+                return prior
+            raise ConflictError("This submission already exists with different details.")
+
     animal_id = record_data.get("animal_id")
-    if animal_id is not None and not repository.animal_belongs_to_farm(
-        db=db,
-        animal_id=animal_id,
-        farm_id=farm.id,
-    ):
-        raise NotFoundError("Animal not found in this farm.")
+    require_producer(db, animal_id, farm.id)
 
     _set_calculated_totals(record_data)
-    return repository.create_milk_record(db=db, record_data=record_data)
+    submission_id = record_data.pop("submission_id", None)
+    if submission_id is None:
+        # Manual finance entries use a separate creation flow.
+        return repository.create_milk_record(db=db, record_data=record_data)
+
+    record_id = uuid.uuid5(user_id, f"milk:{submission_id}")
+    record = repository.insert_submission(db, {**record_data, "id": record_id})
+    if record is not None:
+        return record
+
+    existing = repository.get_milk_record_by_id_and_farmer(db, record_id, farmer.id)
+    if existing is None or not _matches_submission(existing, record_data):
+        raise ConflictError(
+            "This submission was already saved with different details. "
+            "Check the existing record before adding a new entry."
+        )
+    return existing
+
+
+def _matches_submission(record, data: dict) -> bool:
+    for field, value in data.items():
+        # Compare inputs at the same precision as the stored NUMERIC columns.
+        if isinstance(value, float):
+            value = Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        if getattr(record, field) != value:
+            return False
+    return True
 
 
 def _get_owned_record(db: Session, user_id: uuid.UUID, record_id: uuid.UUID):
@@ -120,6 +178,12 @@ def get_farmer_milk_record(db: Session, user_id: uuid.UUID, record_id: uuid.UUID
     return _get_owned_record(db, user_id, record_id)
 
 
+def protect_supply(db, record):
+    db.refresh(record, with_for_update=True)
+    if record.milk_session or db.query(MilkSupply.id).filter_by(record_id=record.id).first():
+        raise ConflictError("This record is linked to income and cannot be changed.")
+
+
 def update_farmer_milk_record(
     db: Session,
     user_id: uuid.UUID,
@@ -127,14 +191,12 @@ def update_farmer_milk_record(
     update_data: dict,
 ):
     record = _get_owned_record(db, user_id, record_id)
+    protect_supply(db, record)
 
+    if update_data.get("milk_session") or update_data.get("record_date", record.record_date) is None:
+        raise AppError("Production requires a date and cannot be converted to manual income.")
     animal_id = update_data.get("animal_id", record.animal_id)
-    if animal_id is not None and not repository.animal_belongs_to_farm(
-        db=db,
-        animal_id=animal_id,
-        farm_id=record.farm_id,
-    ):
-        raise NotFoundError("Animal not found in this farm.")
+    require_producer(db, animal_id, record.farm_id)
 
     _set_calculated_totals(update_data, existing=record)
     return repository.update_milk_record(
@@ -146,4 +208,5 @@ def update_farmer_milk_record(
 
 def delete_farmer_milk_record(db: Session, user_id: uuid.UUID, record_id: uuid.UUID):
     record = _get_owned_record(db, user_id, record_id)
+    protect_supply(db, record)
     repository.delete_milk_record(db=db, record=record)

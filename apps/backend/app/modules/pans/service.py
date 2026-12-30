@@ -50,6 +50,8 @@ def create_farmer_pan(
     ) is None:
         raise NotFoundError("Farm not found.")
 
+    from app.modules.subscriptions.service import check_pan_limit
+    check_pan_limit(db, farmer)
     return repository.create_pan(
         db=db,
         farm_id=farm_id,
@@ -84,10 +86,13 @@ def update_farmer_pan(
     if pan is None:
         raise NotFoundError("Pan not found.")
 
+    db.refresh(pan, with_for_update=True)
+    if pan.archived:
+        raise ConflictError("Archived pens cannot be edited.")
     capacity = update_data.get("max_animal_capacity")
     if (
         capacity is not None
-        and capacity < repository.count_animals_in_pan(db, pan.id)
+        and capacity < repository.count_active_animals(db, pan.id)
     ):
         raise ConflictError(
             "Maximum animal capacity cannot be less than the number of animals assigned to this pen."
@@ -109,6 +114,8 @@ def delete_farmer_pan(db: Session, user_id: uuid.UUID, pan_id: uuid.UUID) -> Non
     )
     if pan is None:
         raise NotFoundError("Pen not found.")
-    if repository.count_animals_in_pan(db, pan.id):
-        raise ConflictError("Move or remove the animals assigned to this pen before deleting it.")
-    repository.delete_pan(db, pan)
+    db.refresh(pan, with_for_update=True)
+    if repository.count_active_animals(db, pan.id):
+        raise ConflictError("Transfer active animals before archiving this pen.")
+    pan.archived = True
+    db.commit()

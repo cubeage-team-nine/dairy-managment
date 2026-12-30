@@ -1,3 +1,4 @@
+import { formError, mobileInput } from '../formErrors.js'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Mail, User, Phone, Stethoscope } from 'lucide-react'
@@ -51,19 +52,19 @@ function SignupPage() {
         state: { signupSuccess: true, email: payload.email },
       })
     } catch (err) {
-      setError(err.response?.data?.detail || 'Signup failed. Please try again.')
+      setError(formError(err, 'Signup failed. Please try again.'))
     } finally {
       setIsSubmitting(false)
     }
   }
 
   return (
-    <main className="min-h-screen bg-background lg:grid lg:grid-cols-2">
+    <main className="dairy-auth min-h-screen lg:grid lg:grid-cols-2">
       <AuthMarketingPanel />
 
       <section className="flex min-h-screen flex-col">
-        <div className="flex flex-1 items-center justify-center px-5 py-10 sm:px-8 md:py-14 lg:px-12">
-          <div className="w-full max-w-md">
+        <div className="flex flex-1 items-center justify-center px-5 py-6 sm:px-8 md:py-8 lg:px-12">
+          <div className="dairy-auth-card w-full max-w-md">
             <div className="mb-8">
               <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
                 Create Account
@@ -105,6 +106,7 @@ function SignupPage() {
                 label="Full Name"
                 icon={User}
                 placeholder="Jane Doe"
+                maxLength={150}
                 required
               />
 
@@ -115,7 +117,7 @@ function SignupPage() {
                 label="Mobile Number"
                 icon={Phone}
                 placeholder="9876543210"
-                minLength={10}
+                {...mobileInput}
                 required
               />
 
@@ -132,8 +134,8 @@ function SignupPage() {
 
               {role === USER_ROLES.FARMER ? (
                 <div className="grid grid-cols-2 gap-4">
-                  <FormInput id="village" name="village" type="text" label="Village" placeholder="Baner" />
-                  <FormInput id="pincode" name="pincode" type="text" label="Pincode" placeholder="411045" />
+                  <FormInput id="village" name="village" maxLength={150} type="text" label="Village" placeholder="Baner" />
+                  <FormInput id="pincode" name="pincode" maxLength={10} type="text" label="Pincode" placeholder="411045" />
                 </div>
               ) : (
                 <>
@@ -194,13 +196,13 @@ function SignupPage() {
                 />
                 <span className="text-xs leading-5 text-muted-foreground sm:text-sm">
                   I agree to the{' '}
-                  <a href="/terms" className="font-medium text-foreground underline underline-offset-2">
+                  <Link to={RoutePath.TERMS} className="font-medium text-foreground underline underline-offset-2">
                     Terms of Service
-                  </a>{' '}
+                  </Link>{' '}
                   and{' '}
-                  <a href="/privacy" className="font-medium text-foreground underline underline-offset-2">
+                  <Link to={RoutePath.PRIVACY} className="font-medium text-foreground underline underline-offset-2">
                     Privacy Policy
-                  </a>
+                  </Link>
                   .
                 </span>
               </label>

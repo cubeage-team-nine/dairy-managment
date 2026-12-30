@@ -4,19 +4,22 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
+from app.modules.auth.schema import Mobile, Name
 from app.core.constants import AccountStatus
 
 
 class DoctorProfileUpdate(BaseModel):
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
     model_config = ConfigDict(extra="forbid")
 
     qualification: str | None = Field(default=None, max_length=255)
     specialization: str | None = Field(default=None, max_length=255)
     registration_number: str | None = Field(default=None, max_length=100)
     experience_years: int | None = Field(default=None, ge=0, le=2147483647)
-    full_name: str | None = Field(default=None, max_length=150)
+    full_name: Name | None = None
     email: EmailStr | None = None
-    mobile_number: str | None = Field(default=None, max_length=20)
+    mobile_number: Mobile | None = None
     first_name: str | None = Field(default=None, max_length=100)
     middle_name: str | None = Field(default=None, max_length=100)
     last_name: str | None = Field(default=None, max_length=100)
@@ -25,6 +28,13 @@ class DoctorProfileUpdate(BaseModel):
     district: str | None = Field(default=None, max_length=150)
     state: str | None = Field(default=None, max_length=150)
     is_available: bool | None = None
+
+    @field_validator("full_name", "mobile_number", "first_name", "is_available")
+    @classmethod
+    def require_value(cls, value):
+        if value is None:
+            raise ValueError("A value is required.")
+        return value
 
     @field_validator("qualification", "specialization", "registration_number")
     @classmethod
@@ -39,6 +49,8 @@ class DoctorAvailabilityUpdate(BaseModel):
 
 
 class DoctorProfileResponse(BaseModel):
+    latitude: float | None = None
+    longitude: float | None = None
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID

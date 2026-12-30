@@ -21,6 +21,16 @@ from app.modules.doctor_requests.doctor_service import list_doctor_requests, upd
 
 
 router = APIRouter()
+admin_router = APIRouter(prefix="/admin/health-requests", tags=["Dispatch"])
+
+
+@admin_router.get("")
+def dispatch_monitor(db: Session = Depends(get_db), user=Depends(require_roles(UserRole.ADMIN))):
+    from app.modules.doctor_requests.dispatch import monitor
+    return monitor(db)
+
+
+
 doctor_router = APIRouter(prefix="/doctor/health-requests", tags=["Doctor Health Requests"])
 
 
@@ -48,6 +58,12 @@ def get_doctor_health_request_route(
         from app.core.exceptions import NotFoundError
         raise NotFoundError("Assigned health request not found.")
     return item
+
+
+@doctor_router.patch("/{request_id}/open")
+def open_offer(request_id: uuid.UUID, db: Session = Depends(get_db),
+               current_user=Depends(require_roles(UserRole.DOCTOR))):
+    return update_doctor_request(db, current_user.id, request_id, "OPEN")
 
 
 @doctor_router.patch("/{request_id}/accept")
@@ -91,6 +107,7 @@ def create_farmer_request_route(
     return create_farmer_request(
         db=db,
         user_id=current_user.id,
+        submission_id=payload.submission_id,
         animal_id=payload.animal_id,
         doctor_id=payload.doctor_id,
         selection_mode=payload.selection_mode,

@@ -3,6 +3,7 @@
 import { withMutationToast } from '../../core/services/toastNotifications.js'
 
 // ── Admin Doctor Management ───────────────────────────────────────────────
+export const createAdminDoctor = (payload) => api.post('/admin/doctors', payload)
 export const getAdminDoctors = (params) => api.get('/admin/doctors', { params })
 export const approveDoctor   = (doctorId) => api.patch(`/admin/doctors/${doctorId}/approve`)
 export const rejectDoctor    = (doctorId) => api.patch(`/admin/doctors/${doctorId}/reject`)

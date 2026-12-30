@@ -101,7 +101,7 @@ def get_farmer_farms(db: Session, user_id: uuid.UUID):
     )
 
     return {
-        "farmer_name": " ".join(
+        "farmer_name": farmer.user.full_name or " ".join(
             part
             for part in [
                 farmer.first_name,

@@ -5,6 +5,9 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class ReminderCreate(BaseModel):
+    submission_id: uuid.UUID | None = None
+    case_id: uuid.UUID | None = None
+    health_id: uuid.UUID | None = None
     title: str = Field(min_length=1, max_length=150)
     description: str | None = None
     category: str = Field(default="OTHER", max_length=50)

@@ -1,4 +1,3 @@
-import React from "react";
 
 const Benefits = () => {
   const benefits = [
@@ -11,7 +10,7 @@ const Benefits = () => {
   ];
 
   return (
-    <section className="w-full bg-[#fbfbf3] px-6 py-[85px] pb-[105px] max-[800px]:px-[22px] max-[800px]:py-[65px] max-[800px]:pb-[75px] max-[560px]:px-[18px] max-[560px]:py-[50px] max-[560px]:pb-[60px]">
+    <section className="w-full bg-[#fbfbf3] px-6 max-[800px]:px-[22px] max-[560px]:px-[18px] marketing-section">
       <div className="mx-auto grid w-full max-w-[1296px] grid-cols-[0.95fr_1.05fr] items-center gap-[85px] max-[1050px]:gap-[45px] max-[800px]:grid-cols-1 max-[800px]:gap-[42px]">
         <div className="max-w-[570px] max-[800px]:max-w-[650px]">
           <span className="mb-[23px] inline-flex rounded-full bg-[#def2df] px-[15px] py-2 font-sans text-[11px] font-semibold tracking-[0.7px] text-[#234c30]">

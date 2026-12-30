@@ -4,9 +4,8 @@ from datetime import date, timedelta
 from sqlalchemy import DateTime, String, case, cast, func
 from sqlalchemy.orm import Session
 
-from app.core.constants import AccountStatus, AnimalStatus, RequestStatus, UserRole
+from app.core.constants import Gender, AccountStatus, AnimalStatus, UserRole
 from app.modules.animals.model import Animal
-from app.modules.doctor_requests.model import DoctorRequest
 from app.modules.farmers.model import FarmerProfile
 from app.modules.doctors.model import DoctorProfile
 from app.modules.farms.model import Farm
@@ -74,7 +73,7 @@ def get_admin_summary_counts(db: Session):
             Animal.status == AnimalStatus.ACTIVE
         ).scalar() or 0,
         "total_milk_production": float(
-            db.query(func.coalesce(func.sum(MilkRecord.total_quantity), 0)).scalar() or 0
+            db.query(func.coalesce(func.sum(MilkRecord.total_quantity), 0)).filter(MilkRecord.milk_session.is_(None)).scalar() or 0
         ),
         "total_milk_centers": total_milk_centers,
     }
@@ -125,6 +124,7 @@ def get_monthly_milk_production(db: Session, months: int = 6):
             func.coalesce(func.sum(MilkRecord.total_quantity), 0).label("milk"),
         )
         .filter(
+            MilkRecord.milk_session.is_(None),
             MilkRecord.record_date >= start_date,
             MilkRecord.record_date <= today,
         )
@@ -164,60 +164,6 @@ def get_doctor_profile(db: Session, user_id):
             User.role == UserRole.DOCTOR,
         )
         .first()
-    )
-
-
-def get_doctor_request_counts(db: Session, doctor_id):
-    row = (
-        db.query(
-            func.count(DoctorRequest.id),
-            func.coalesce(
-                func.sum(case((DoctorRequest.status == RequestStatus.PENDING, 1), else_=0)),
-                0,
-            ),
-            func.coalesce(
-                func.sum(case((DoctorRequest.status == RequestStatus.ACCEPTED, 1), else_=0)),
-                0,
-            ),
-            func.coalesce(
-                func.sum(case((DoctorRequest.status == RequestStatus.REJECTED, 1), else_=0)),
-                0,
-            ),
-            func.coalesce(
-                func.sum(case((DoctorRequest.status == RequestStatus.COMPLETED, 1), else_=0)),
-                0,
-            ),
-        )
-        .filter(DoctorRequest.doctor_id == doctor_id)
-        .one()
-    )
-    return {
-        "total_health_requests": int(row[0] or 0),
-        "pending_requests": int(row[1] or 0),
-        "accepted_requests": int(row[2] or 0),
-        "rejected_requests": int(row[3] or 0),
-        "completed_treatments": int(row[4] or 0),
-    }
-
-
-def get_recent_doctor_requests(db: Session, doctor_id, limit: int = 5):
-    return (
-        db.query(
-            DoctorRequest,
-            Animal.tag_number,
-            Animal.breed,
-            Farm.name,
-            User.full_name,
-        )
-        .join(Animal, DoctorRequest.animal_id == Animal.id)
-        .join(Pan, Animal.pan_id == Pan.id)
-        .join(Farm, Pan.farm_id == Farm.id)
-        .join(FarmerProfile, DoctorRequest.farmer_id == FarmerProfile.id)
-        .join(User, FarmerProfile.user_id == User.id)
-        .filter(DoctorRequest.doctor_id == doctor_id)
-        .order_by(DoctorRequest.requested_at.desc())
-        .limit(limit)
-        .all()
     )
 
 
@@ -282,6 +228,7 @@ def get_today_milk(db: Session, farmer_id):
         .join(Farm, MilkRecord.farm_id == Farm.id)
         .filter(
             Farm.farmer_id == farmer_id,
+            MilkRecord.milk_session.is_(None),
             MilkRecord.record_date == today,
         )
         .scalar()
@@ -295,11 +242,16 @@ def get_milking_animals(db: Session, farmer_id):
 
     return (
         db.query(func.count(func.distinct(MilkRecord.animal_id)))
+        .join(Animal, Animal.id == MilkRecord.animal_id)
         .join(Farm, MilkRecord.farm_id == Farm.id)
         .filter(
             Farm.farmer_id == farmer_id,
+            MilkRecord.milk_session.is_(None),
             MilkRecord.record_date == today,
-            MilkRecord.animal_id.is_not(None),
+            MilkRecord.total_quantity > 0,
+            Animal.gender == Gender.FEMALE,
+            Animal.category.in_(["MILKING_COW", "MILKING_BUFFALO"]),
+            Animal.status == AnimalStatus.ACTIVE,
         )
         .scalar()
     ) or 0
@@ -309,18 +261,13 @@ def get_monthly_revenue(db: Session, farmer_id):
     today = date.today()
     month_start = today.replace(day=1)
 
-    result = (
-        db.query(func.coalesce(func.sum(MilkRecord.milk_value), 0))
-        .join(Farm, MilkRecord.farm_id == Farm.id)
-        .filter(
-            Farm.farmer_id == farmer_id,
-            MilkRecord.record_date >= month_start,
-            MilkRecord.record_date <= today,
-        )
-        .scalar()
-    )
-
-    return float(result or 0)
+    from app.modules.finance.repository import get_milk_value_totals
+    from app.modules.marketplace.model import Listing
+    animal_sales = db.query(func.sum(Listing.sale_amount)).filter(
+        Listing.seller_id == farmer_id, Listing.status == "SOLD",
+        Listing.sale_date.between(month_start, today)
+    ).scalar()
+    return round(get_milk_value_totals(db, farmer_id, month_start, today)[1] + float(animal_sales or 0), 2)
 
 
 def get_weekly_milk(db: Session, farmer_id):
@@ -335,6 +282,7 @@ def get_weekly_milk(db: Session, farmer_id):
         .join(Farm, MilkRecord.farm_id == Farm.id)
         .filter(
             Farm.farmer_id == farmer_id,
+            MilkRecord.milk_session.is_(None),
             MilkRecord.record_date >= start_date,
             MilkRecord.record_date <= today,
         )

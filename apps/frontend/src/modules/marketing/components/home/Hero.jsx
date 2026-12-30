@@ -1,4 +1,3 @@
-import React from "react";
 import { Link } from "react-router-dom";
 import { Leaf, ArrowRight, TrendingUp } from "lucide-react";
 import RoutePath from "../../../../core/constants/routes.constant";
@@ -20,7 +19,7 @@ const Hero = () => {
   ];
 
   return (
-    <section className="relative overflow-hidden bg-[#FDFDF8] pt-6 pb-14 sm:pt-10 sm:pb-20 lg:pt-14 lg:pb-24">
+    <section className="relative overflow-hidden bg-[#FDFDF8] marketing-section">
       {/* Background Soft Glow Decoration */}
       <div
         className="pointer-events-none absolute -top-24 right-0 h-[450px] w-[450px] rounded-full bg-[#DDF2E2]/60 blur-3xl -z-0"
@@ -32,7 +31,7 @@ const Hero = () => {
       />
 
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-8">
+        <div className="grid items-center gap-7 lg:grid-cols-12 lg:gap-8">
 
          
           <div className="lg:col-span-7 xl:col-span-7">
@@ -58,7 +57,7 @@ const Hero = () => {
             </p>
 
             {/* CTA Buttons */}
-            <div className="flex flex-wrap items-center gap-3.5 sm:gap-4 mb-12 sm:mb-16">
+            <div className="flex flex-wrap items-center gap-3.5 sm:gap-4 mb-6 sm:mb-8">
               <Link
                 to={RoutePath.SIGNUP}
                 className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1F6B3E] px-7 py-3.5 font-body text-sm sm:text-base font-semibold text-white shadow-md shadow-[#1F6B3E]/20 transition-all duration-200 hover:bg-[#14562F] hover:-translate-y-0.5 active:translate-y-0"
@@ -76,7 +75,7 @@ const Hero = () => {
             </div>
 
             {/* Stats Counter Row */}
-            <div className="grid grid-cols-3 gap-3 sm:gap-6 border-t border-[#DEE5DB]/70 pt-7 sm:pt-8 max-w-xl">
+            <div className="grid grid-cols-3 gap-3 sm:gap-6 border-t border-[#DEE5DB]/70 pt-4 sm:pt-5 max-w-xl">
               {stats.map((stat, idx) => (
                 <div key={idx} className="flex flex-col">
                   <span className="font-body text-[10px] sm:text-[11px] lg:text-xs font-bold uppercase tracking-wider text-[#6E7A70] mb-1 sm:mb-1.5 leading-tight">

@@ -1,13 +1,8 @@
 // src/modules/doctor-requests/components/RequestsTable.jsx
-import React from 'react';
 import {
   CheckCircle,
-  XCircle,
-  Eye,
   FileCheck,
   Stethoscope,
-  ChevronRight,
-  Clock,
 } from 'lucide-react';
 import {
   PRIORITY_STYLES,
@@ -16,7 +11,6 @@ import {
 
 export default function RequestsTable({
   requests,
-  currentStatus,
   onAccept,
   onDecline,
   onRowClick,

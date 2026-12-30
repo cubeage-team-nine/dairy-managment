@@ -1,3 +1,4 @@
+import { formError } from '../../auth/formErrors'
 import { useEffect, useMemo, useState } from 'react'
 import { CheckCircle, Clock, Zap } from 'lucide-react'
 import StatCard from '../../../components/common/StatCard'
@@ -31,7 +32,13 @@ const input = 'w-full rounded-lg border bg-slate-50 px-3 py-2 text-sm'
 const list = (response) => response?.data?.items ?? response?.data ?? []
 const dateValue = (value) => value || ''
 const messageFrom = (error) =>
-  error.response?.data?.detail || 'Unable to complete the request.'
+  formError(error, 'Unable to complete the request.')
+
+function eligible(animal) {
+  if (animal?.gender !== 'FEMALE' || animal.status !== 'ACTIVE') return false
+  const categories = { COW: ['MILKING_COW', 'DRY_COW', 'HEIFER'], BUFFALO: ['MILKING_BUFFALO', 'DRY_BUFFALO', 'PADI'] }
+  return categories[animal.animal_type.toUpperCase()]?.includes(animal.category)
+}
 
 export default function BreedingRecordsPage() {
   const [records, setRecords] = useState([])
@@ -85,6 +92,7 @@ export default function BreedingRecordsPage() {
   const openAdd = () => {
     setEditId(null)
     setForm(blank)
+    setError('')
     setModal(true)
   }
   const openEdit = (record) => {
@@ -98,6 +106,7 @@ export default function BreedingRecordsPage() {
       pregnancy_confirmation_date: dateValue(record.pregnancy_confirmation_date),
       calving_date: dateValue(record.calving_date),
     })
+    setError('')
     setModal(true)
   }
   const change = (event) =>
@@ -152,7 +161,8 @@ export default function BreedingRecordsPage() {
     { key: 'pregnancy_confirmation_date', label: 'CONFIRMED', render: (record) =>
       record.pregnancy_confirmation_date || '—' },
     { key: 'calving_date', label: 'CALVING DATE', render: (record) => record.calving_date || '—' },
-    { key: 'actions', label: 'ACTIONS', render: (record) => (
+    { key: 'actions', label: 'ACTIONS', render: (record) => !eligible(animalById.get(record.animal_id))
+      ? <button className="text-green-800 underline" onClick={() => setViewRecord(record)}>View</button> : (
       <TableActions
         onEdit={() => openEdit(record)}
         onView={() => setViewRecord(record)}
@@ -162,7 +172,7 @@ export default function BreedingRecordsPage() {
   ]
 
   return (
-    <div className="min-h-screen space-y-6 bg-[#fbfbfa] p-6 text-slate-800 md:p-10">
+    <div className="space-y-4 bg-[#fbfbfa] p-3 text-slate-800 md:p-4">
       <header className="flex flex-wrap justify-between gap-4 border-b pb-4">
         <div><h1 className="text-2xl font-bold">Breeding Records</h1><p className="text-sm text-slate-500">Track pregnancy and calving history.</p></div>
         <input placeholder="Search animal tag or breed..." value={search} onChange={(event) => setSearch(event.target.value)} className={`${input} sm:w-80`} />
@@ -195,23 +205,27 @@ export default function BreedingRecordsPage() {
             {!editId && <label className="text-xs font-bold">Animal
               <select required name="animal_id" value={form.animal_id} onChange={change} className={input}>
                 <option value="">Select animal</option>
-                {animals.map((animal) => <option key={animal.id} value={animal.id}>{animal.tag_number} · {animal.animal_type}</option>)}
+                {animals.filter(eligible).map((animal) => <option key={animal.id} value={animal.id}>{animal.tag_number} · {animal.animal_type}</option>)}
               </select>
             </label>}
+            {eligible(animalById.get(form.animal_id)) && <>
             <label className="text-xs font-bold">Breed<input name="breed" value={form.breed} onChange={change} className={input} /></label>
             <label className="text-xs font-bold">Lactation Number<input type="number" min="1" name="lactation_number" value={form.lactation_number} onChange={change} className={input} /></label>
-            <label className="text-xs font-bold">AI Date<input type="date" name="ai_date" value={form.ai_date} onChange={change} className={input} /></label>
+            <label className="text-xs font-bold">Artificial insemination date<input type="date" min={animalById.get(form.animal_id)?.date_of_birth || undefined} max={new Date().toLocaleDateString("sv-SE")} name="ai_date" value={form.ai_date} onChange={change} className={input} /></label>
             <label className="text-xs font-bold">Pregnancy Status
               <select name="pregnancy_status" value={form.pregnancy_status} onChange={change} className={input}>
                 {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
             </label>
-            <label className="text-xs font-bold">Pregnancy Confirmation Date<input type="date" name="pregnancy_confirmation_date" value={form.pregnancy_confirmation_date} onChange={change} className={input} /></label>
-            <label className="text-xs font-bold">Calving Date<input type="date" name="calving_date" value={form.calving_date} onChange={change} className={input} /></label>
+            <label className="text-xs font-bold">Pregnancy Confirmation Date<input type="date" min={animalById.get(form.animal_id)?.date_of_birth || undefined} max={new Date().toLocaleDateString("sv-SE")} name="pregnancy_confirmation_date" value={form.pregnancy_confirmation_date} onChange={change} className={input} /></label>
+            <label className="text-xs font-bold">Actual calving date<input type="date" min={animalById.get(form.animal_id)?.date_of_birth || undefined} max={new Date().toLocaleDateString("sv-SE")} name="calving_date" value={form.calving_date} onChange={change} className={input} /></label>
+            </>}
           </div>
+          {!animals.some(eligible) && <p>No active female cows or buffaloes outside the calf categories are available.</p>}
+          {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
           <div className="flex justify-end gap-3 border-t pt-4">
             <button type="button" onClick={close} className="rounded-lg border px-4 py-2 text-sm">Cancel</button>
-            <button disabled={saving} className="rounded-lg bg-[#235339] px-5 py-2 text-sm text-white disabled:opacity-60">{saving ? 'Saving…' : editId ? 'Save Changes' : 'Save Record'}</button>
+            <button disabled={saving || !eligible(animalById.get(form.animal_id))} className="rounded-lg bg-[#235339] px-5 py-2 text-sm text-white disabled:opacity-60">{saving ? 'Saving…' : editId ? 'Save Changes' : 'Save Record'}</button>
           </div>
         </form>
       </CommonModal>

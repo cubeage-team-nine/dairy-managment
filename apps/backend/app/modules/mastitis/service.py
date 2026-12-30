@@ -1,3 +1,6 @@
+from app.modules.health.clinical import details, prepare
+from app.modules.mastitis.model import MastitisRecord
+from app.core.exceptions import ForbiddenError
 import uuid
 
 from sqlalchemy.orm import Session
@@ -15,8 +18,9 @@ def _get_farmer(db: Session, user_id: uuid.UUID):
     return farmer
 
 
-def _record_data(record, animal_tag: str):
+def _record_data(record, animal_tag: str, doctor_id=None):
     return {
+        **details(record, doctor_id),
         "id": record.id,
         "animal_id": record.animal_id,
         "animal_tag": animal_tag,
@@ -59,6 +63,7 @@ def create_farmer_mastitis_record(
     animal = get_animal_by_id_and_farmer(db, animal_id, farmer.id)
     if animal is None:
         raise NotFoundError("Animal not found.")
+    prepare(db, MastitisRecord, animal_id, record_data)
     record = repository.create_mastitis_record(db, animal_id, record_data)
     return _record_data(record, animal.tag_number)
 
@@ -91,6 +96,7 @@ def update_farmer_mastitis_record(
     update_data: dict,
 ):
     record, animal_tag = _get_owned_record(db, user_id, record_id)
+    prepare(db, MastitisRecord, record.animal_id, update_data, record=record)
     updated = repository.update_mastitis_record(db, record, update_data)
     return _record_data(updated, animal_tag)
 
@@ -101,4 +107,4 @@ def delete_farmer_mastitis_record(
     record_id: uuid.UUID,
 ):
     record, _ = _get_owned_record(db, user_id, record_id)
-    repository.delete_mastitis_record(db, record)
+    raise ForbiddenError("Medical history must be retained.")

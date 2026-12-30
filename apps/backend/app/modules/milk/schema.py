@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 class MilkRecordCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    submission_id: uuid.UUID = Field(description="Use the same UUID for retries and a new UUID for each split entry.")
     farm_id: uuid.UUID
     animal_id: uuid.UUID | None = None
     record_date: date = Field(default_factory=date.today)

@@ -5,6 +5,7 @@ from datetime import date
 from app.modules.farmers.model import FarmerProfile
 from app.modules.farms.model import Farm
 from app.modules.pans.model import Pan
+from app.core.constants import AnimalStatus
 from app.modules.animals.model import Animal
 from app.modules.milk.model import MilkRecord
 from app.modules.health.model import HealthRecord
@@ -47,19 +48,19 @@ def get_farmer_dashboard(db: Session, user_id):
     ) or 0
 
     total_pans = (
-        db.query(func.count(Pan.id))
+        db.query(func.count(Pan.id)).filter(Pan.archived.is_(False))
         .filter(Pan.farm_id.in_(farm_ids))
         .scalar()
     ) or 0
 
     total_animals = (
-        db.query(func.count(Animal.id))
+        db.query(func.count(Animal.id)).filter(Animal.status == AnimalStatus.ACTIVE)
         .filter(Animal.pan_id.in_(pan_ids))
         .scalar()
     ) or 0
 
     today_milk = (
-        db.query(func.coalesce(func.sum(MilkRecord.total_quantity), 0))
+        db.query(func.coalesce(func.sum(MilkRecord.total_quantity), 0)).filter(MilkRecord.milk_session.is_(None))
         .filter(
             MilkRecord.farm_id.in_(farm_ids),
             MilkRecord.record_date == date.today(),

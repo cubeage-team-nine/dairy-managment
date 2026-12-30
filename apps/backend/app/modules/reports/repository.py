@@ -102,7 +102,7 @@ def get_admin_report_rows(
             .join(FarmerProfile, Farm.farmer_id == FarmerProfile.id)
             .join(User, FarmerProfile.user_id == User.id)
         )
-        query = _apply_date_filter(query, MastitisRecord.test_date, from_date, to_date)
-        return query.order_by(MastitisRecord.test_date.desc()).all()
+        query = _apply_date_filter(query, func.coalesce(MastitisRecord.observed_date, MastitisRecord.test_date), from_date, to_date)
+        return query.order_by(func.coalesce(MastitisRecord.observed_date, MastitisRecord.test_date).desc()).all()
 
     raise ValueError(f"Unsupported report type: {report_type}")

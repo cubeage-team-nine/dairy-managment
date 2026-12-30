@@ -1,9 +1,8 @@
-import React from "react";
 import logo from "./img/img.jpg";
 
 const Hero = () => {
   return (
-    <section className="w-full bg-[#f7f6e9] px-6 py-[92px] pb-[78px] max-[1000px]:px-7 max-[1000px]:py-[75px] max-[1000px]:pb-[65px] max-[768px]:px-[22px] max-[768px]:py-[65px] max-[768px]:pb-[55px] max-[480px]:px-[18px] max-[480px]:py-[50px] max-[480px]:pb-[45px]">
+    <section className="w-full bg-[#f7f6e9] px-6 max-[1000px]:px-7 max-[768px]:px-[22px] max-[480px]:px-[18px] marketing-section">
       <div className="mx-auto grid w-full max-w-[1296px] grid-cols-[minmax(0,1fr)_minmax(0,0.94fr)] items-center gap-[68px] max-[1000px]:grid-cols-2 max-[1000px]:gap-10 max-[768px]:grid-cols-1 max-[768px]:gap-[38px]">
         <div className="max-w-[650px] max-[768px]:max-w-full">
           <span className="mb-[27px] inline-flex items-center rounded-full bg-[#dff2df] px-4 py-2 font-sans text-xs font-semibold tracking-[0.8px] text-[#173f27] max-[480px]:mb-5 max-[480px]:px-[13px] max-[480px]:py-[7px] max-[480px]:text-[10px]">

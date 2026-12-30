@@ -11,6 +11,7 @@ from app.modules.farmers.repository import (
     update_farmer_status,
 )
 from app.modules.farmers.schema import FarmerDetailResponse, FarmerListItem
+from app.modules.subscriptions.service import active_pans
 
 
 def _to_list_item(farmer_profile, user, animals_count) -> FarmerListItem:
@@ -24,8 +25,8 @@ def _to_list_item(farmer_profile, user, animals_count) -> FarmerListItem:
     )
 
 
-def get_farmers_page(db: Session, page: int, page_size: int) -> PaginatedResponse[FarmerListItem]:
-    rows, total = list_farmers(db, page, page_size)
+def get_farmers_page(db: Session, page: int, page_size: int, search: str = "") -> PaginatedResponse[FarmerListItem]:
+    rows, total = list_farmers(db, page, page_size, search)
     items = [_to_list_item(farmer_profile, user, animals_count) for farmer_profile, user, animals_count in rows]
     total_pages = max(1, math.ceil(total / page_size)) if total else 1
 
@@ -60,6 +61,9 @@ def get_farmer_details(db: Session, farmer_id: uuid.UUID) -> FarmerDetailRespons
         last_name=profile.last_name,
         village=profile.village,
         pincode=profile.pincode,
+        plan=profile.plan,
+        farms_count=len(profile.farms),
+        pans_count=active_pans(db, profile).count(),
         animals_count=animals_count or 0,
         status=user.status,
         is_verified=user.is_verified,

@@ -1,11 +1,14 @@
 // src/components/layout/Navbar.jsx
 
-import { Link, NavLink } from "react-router-dom";
-import { Menu, X } from "lucide-react";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { Bell, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { useState } from "react";
 
 import RoutePath, { ROLE_HOME_ROUTE } from "../../core/constants/routes.constant.js";
 import { useAuth } from "../../core/hooks/useAuth.js";
+import { ROLE_LABELS } from "../../core/constants/app.constants.js";
+import { t } from "../../modules/access/language.js";
+import { sidebarMenus } from "./sidebar.config.js";
 import Logo from "./Logo.jsx";
 import UserAvatarDropdown from "./UserAvatarDropdown.jsx";
 
@@ -28,41 +31,60 @@ const navLinks = [
   },
 ];
 
-export default function Navbar({ onToggleSidebar, sidebarOpen = false }) {
+const notificationRoutes = {
+  ADMIN: RoutePath.ADMIN_NOTIFICATIONS,
+  FARMER: RoutePath.FARMER_NOTIFICATIONS,
+  DOCTOR: RoutePath.DOCTOR_NOTIFICATIONS,
+};
+
+export default function Navbar({ onToggleSidebar, sidebarOpen = false, compact = false, onToggleCompact }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { isAuthenticated, user } = useAuth();
+  const { pathname } = useLocation();
 
-  // Same navbar shell for every logged-in role — only the destination behind the
-  // logo and the avatar's contents change based on who's authenticated.
   if (isAuthenticated) {
-    const homePath = user ? ROLE_HOME_ROUTE[user.role] ?? RoutePath.HOME : RoutePath.HOME;
+    const role = user?.role;
+    const homePath = ROLE_HOME_ROUTE[role] ?? RoutePath.HOME;
+    const notificationsPath = notificationRoutes[role];
+    const module = sidebarMenus[role]?.find(item => item.path === pathname);
+    const title = module ? t(module.label) : pathname === RoutePath.PROFILE ? t("Profile") : "GauVikas";
+    const roleLabel = ROLE_LABELS[role];
 
     return (
-      <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <div className="flex min-w-0 items-center gap-3">
-            {onToggleSidebar && (
-              <button
-                type="button"
-                onClick={onToggleSidebar}
-                className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:hidden"
-                aria-label={sidebarOpen ? "Close navigation menu" : "Open navigation menu"}
-                aria-controls="dashboard-sidebar"
-                aria-expanded={sidebarOpen}
-              >
-                {sidebarOpen ? (
-                  <X className="size-6" aria-hidden="true" />
-                ) : (
-                  <Menu className="size-6" aria-hidden="true" />
-                )}
-              </button>
-            )}
-            <Link to={homePath} className="flex min-w-0 items-center">
-              <Logo />
-            </Link>
+      <header className="sticky top-0 z-50 border-b border-border bg-white print:hidden">
+        <div className="flex h-16 min-w-0 items-center gap-2 px-3 sm:gap-4 sm:px-6">
+          {onToggleCompact && (
+            <button type="button" onClick={onToggleCompact} aria-controls="dashboard-sidebar"
+              aria-expanded={!compact} aria-label={compact ? "Expand navigation" : "Collapse navigation"}
+              className="hidden size-10 shrink-0 items-center justify-center rounded-lg text-[#1b4332] hover:bg-primary-soft lg:inline-flex">
+              {compact ? <PanelLeftOpen size={20} aria-hidden="true" /> : <PanelLeftClose size={20} aria-hidden="true" />}
+            </button>
+          )}
+          {onToggleSidebar && (
+            <button type="button" onClick={onToggleSidebar} aria-controls="dashboard-sidebar"
+              aria-expanded={sidebarOpen} aria-label={sidebarOpen ? "Close navigation menu" : "Open navigation menu"}
+              className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-[#1b4332] hover:bg-primary-soft lg:hidden">
+              {sidebarOpen ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
+            </button>
+          )}
+          <Link to={homePath} aria-label="GauVikas dashboard"
+            className="shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-primary">
+            <Logo compact />
+          </Link>
+
+          <div className="min-w-0 flex-1 border-l border-border pl-2 sm:pl-4">
+            {roleLabel && <p className="hidden truncate text-xs text-muted-foreground sm:block">{t(roleLabel)}</p>}
+            <p className="truncate text-xs font-bold text-[#1b4332] sm:text-base" title={title}>{title}</p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-3">
+            {notificationsPath && (
+              <NavLink to={notificationsPath} aria-label={t("Notifications & Reminders")}
+                title={t("Notifications & Reminders")}
+                className={({ isActive }) => "inline-flex size-10 items-center justify-center rounded-lg text-[#1b4332] hover:bg-primary-soft" + (isActive ? " bg-primary-soft" : "")}>
+                <Bell size={20} aria-hidden="true" />
+              </NavLink>
+            )}
             <UserAvatarDropdown />
           </div>
         </div>

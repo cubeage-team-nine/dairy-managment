@@ -1,3 +1,4 @@
+import { formError } from '../../auth/formErrors'
 import { useCallback, useEffect, useState } from 'react'
 import { AlertCircle, LoaderCircle, Plus, Wheat } from 'lucide-react'
 import CommonModal from '../../../components/modals/CommonModal.jsx'
@@ -10,7 +11,7 @@ import {
   updateFeedType,
 } from '../feed.service.js'
 
-const blankForm = { name: '', unit: 'kg', description: '' }
+const blankForm = { name: '', unit: 'kg', dry_matter_percent: '', description: '' }
 const inputClass = 'w-full rounded-lg border p-3 text-sm outline-none focus:border-green-700'
 
 export default function AdminFeedTypesPage() {
@@ -30,7 +31,7 @@ export default function AdminFeedTypesPage() {
       const response = await getAdminFeedTypes()
       setTypes(response.data.items)
     } catch (err) {
-      setError(err.response?.data?.detail || 'Unable to load feed types.')
+      setError(formError(err, 'Unable to load feed types.'))
     } finally {
       setLoading(false)
     }
@@ -52,6 +53,7 @@ export default function AdminFeedTypesPage() {
     setForm({
       name: feedType.name,
       unit: feedType.unit,
+      dry_matter_percent: feedType.dry_matter_percent ?? '',
       description: feedType.description || '',
     })
     setError('')
@@ -72,6 +74,7 @@ export default function AdminFeedTypesPage() {
     const payload = {
       name: form.name.trim(),
       unit: form.unit.trim(),
+      dry_matter_percent: form.dry_matter_percent === '' ? null : form.dry_matter_percent,
       description: form.description.trim() || null,
     }
     try {
@@ -85,7 +88,7 @@ export default function AdminFeedTypesPage() {
       closeModal()
       await loadTypes()
     } catch (err) {
-      setError(err.response?.data?.detail || 'Unable to save this feed type.')
+      setError(formError(err, 'Unable to save this feed type.'))
     } finally {
       setSaving(false)
     }
@@ -100,12 +103,12 @@ export default function AdminFeedTypesPage() {
       setSuccess('Feed type deleted.')
       await loadTypes()
     } catch (err) {
-      setError(err.response?.data?.detail || 'Unable to delete this feed type.')
+      setError(formError(err, 'Unable to delete this feed type.'))
     }
   }
 
   return (
-    <main className="min-h-screen space-y-6 bg-[#f7f8f3] p-8 text-gray-800">
+    <main className="space-y-4 bg-[#f7f8f3] p-3 md:p-4 text-gray-800">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold">Feed Type Management</h1>
@@ -132,13 +135,14 @@ export default function AdminFeedTypesPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left">
                 <thead className="bg-gray-50 text-[11px] text-gray-500">
-                  <tr>{['FEED TYPE', 'UNIT', 'DESCRIPTION', 'ACTIONS'].map((heading) => <th key={heading} className="px-5 py-4 font-medium">{heading}</th>)}</tr>
+                  <tr>{['FEED TYPE', 'UNIT', 'DRY MATTER', 'DESCRIPTION', 'ACTIONS'].map((heading) => <th key={heading} className="px-5 py-4 font-medium">{heading}</th>)}</tr>
                 </thead>
                 <tbody>
                   {types.map((feedType) => (
                     <tr key={feedType.id} className="border-t hover:bg-gray-50">
                       <td className="px-5 py-4 text-sm font-semibold"><span className="flex items-center gap-2"><Wheat size={16} className="text-green-700" />{feedType.name}</span></td>
                       <td className="px-5 py-4 text-sm text-gray-600">{feedType.unit}</td>
+                      <td className="px-5 py-4">{feedType.dry_matter_percent == null ? 'Unknown' : Number(feedType.dry_matter_percent) + '%'}</td>
                       <td className="px-5 py-4 text-sm text-gray-600">{feedType.description || '—'}</td>
                       <td className="px-5 py-4"><TableActions onEdit={() => openEdit(feedType)} onDelete={() => remove(feedType)} /></td>
                     </tr>
@@ -157,8 +161,13 @@ export default function AdminFeedTypesPage() {
             <input autoFocus required maxLength={100} value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} className={`${inputClass} mt-1`} />
           </label>
           <label className="block text-xs font-medium text-gray-600">Unit
-            <input required maxLength={20} value={form.unit} onChange={(event) => setForm((current) => ({ ...current, unit: event.target.value }))} className={`${inputClass} mt-1`} placeholder="e.g. kg" />
+            <select required value={form.unit} onChange={(event) => setForm((current) => ({ ...current, unit: event.target.value }))} className={`${inputClass} mt-1`}><option value="kg">kg</option><option value="g">g</option></select>
           </label>
+          <label className="block text-xs font-medium text-gray-600">Validated dry matter (%)
+            <input name="dry_matter_percent" type="number" min="0" max="100" step="0.01" placeholder="Leave blank if unknown"
+              value={form.dry_matter_percent} onChange={e => setForm({ ...form, dry_matter_percent: e.target.value })} className={inputClass} />
+          </label>
+          <p className="text-xs text-gray-500">Changes apply to new feed entries. Existing entries keep their original percentage and unit.</p>
           <label className="block text-xs font-medium text-gray-600">Description (optional)
             <textarea maxLength={2000} rows={3} value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} className={`${inputClass} mt-1`} />
           </label>

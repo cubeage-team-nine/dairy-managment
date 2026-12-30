@@ -8,7 +8,7 @@ export const panelLogin = (credentials) => api.post('/auth/panel-login', credent
 
 export const adminLogin = (credentials) => api.post('/auth/admin/login', credentials)
 
-export const logout = () => api.post('/auth/logout')
+export const logout = () => api.post('/auth/logout', null, { timeout: 5000 })
 
 export const getMe = () => api.get('/auth/me')
 

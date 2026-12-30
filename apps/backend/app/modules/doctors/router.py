@@ -7,6 +7,8 @@ from sqlalchemy.orm import Session
 from app.common.dependencies import get_db
 from app.common.pagination import PaginatedResponse, PaginationParams
 from app.core.constants import UserRole
+from app.modules.auth.schema import DoctorSignupRequest, SignupResponse
+from app.modules.auth.service import signup
 from app.modules.auth.dependencies import require_roles
 from app.modules.doctors.schema import (
     AdminDoctorListItem,
@@ -39,6 +41,11 @@ admin_router = APIRouter(
     tags=["Admin Doctors"],
     dependencies=[Depends(require_roles(UserRole.ADMIN))],
 )
+
+
+@admin_router.post("", response_model=SignupResponse, status_code=201)
+def provision_doctor(payload: DoctorSignupRequest, db: Session = Depends(get_db)):
+    return signup(db, payload)
 
 
 @farmer_router.get("", response_model=list[FarmerApprovedDoctorResponse])

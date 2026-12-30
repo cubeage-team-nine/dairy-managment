@@ -1,5 +1,5 @@
 // src/layouts/DoctorPortalLayout.jsx
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import VeterinarySidebar from '../modules/doctor-requests/components/VeterinarySidebar.jsx';
 import LabInfoModal from '../modules/doctor-requests/components/LabInfoModal.jsx';

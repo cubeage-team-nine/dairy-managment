@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import Settlement from '../../milk/Settlement'
+import { useCallback, useEffect, useState } from 'react'
 import {
   Search, Plus, SlidersHorizontal, MoreHorizontal,
   Milk, Building2, CheckCircle, XCircle, RefreshCw, AlertCircle,
@@ -191,7 +192,7 @@ export default function MilkCentersPage() {
 
   return (
     <div className="min-h-screen bg-[#f7f8f3] text-gray-800">
-      <main className="space-y-6 p-8">
+      <main className="space-y-4 p-3 md:p-4">
 
         {/* ── Header ───────────────────────────────────────────────────── */}
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -218,6 +219,7 @@ export default function MilkCentersPage() {
           </div>
         </div>
 
+        <Settlement admin refreshKey={items} />
         {/* ── Stat Cards ───────────────────────────────────────────────── */}
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard title="Total Centers"    value={total}        subtitle="All registered centers"   icon={Building2}   />

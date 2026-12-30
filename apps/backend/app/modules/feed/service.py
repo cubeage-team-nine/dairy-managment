@@ -9,6 +9,7 @@ from app.modules.animals.repository import get_animal_by_id_and_farmer
 from app.modules.animals.model import Animal
 from app.modules.dashboard.repository import get_farmer_profile
 from app.modules.feed import repository
+from app.modules.feed.units import dry_matter_kg, kilograms
 
 
 def _get_farmer(db: Session, user_id: uuid.UUID):
@@ -32,6 +33,9 @@ def _record_data(
         "feed_type_id": record.feed_type_id,
         "feed_type_name": feed_type_name,
         "quantity": record.quantity,
+        "dry_matter_percent": record.dry_matter_percent,
+        "dry_matter_kg": dry_matter_kg(record),
+        "quantity_kg": kilograms(record.quantity, record.unit),
         "unit": record.unit,
         "record_date": record.record_date,
         "farm_name": farm_name,
@@ -91,6 +95,15 @@ def get_admin_feed_records(db: Session):
     }
 
 
+def feed_snapshot(feed_type, record=None):
+    if record is not None and record.feed_type_id == feed_type.id:
+        return {}
+    unit = feed_type.unit.strip().lower()
+    if unit not in {"g", "kg"}:
+        raise ConflictError("Ask Admin to configure this feed type in g or kg.")
+    return {"unit": unit, "dry_matter_percent": feed_type.dry_matter_percent}
+
+
 def create_admin_feed_record(db: Session, record_data: dict):
     animal = db.get(Animal, record_data["animal_id"])
     if animal is None:
@@ -102,7 +115,7 @@ def create_admin_feed_record(db: Session, record_data: dict):
         db,
         {
             **record_data,
-            "unit": feed_type.unit,
+            **feed_snapshot(feed_type),
         },
     )
     return _record_data(record, animal.tag_number, feed_type.name)
@@ -127,7 +140,7 @@ def update_admin_feed_record(db: Session, record_id: uuid.UUID, update_data: dic
             **update_data,
             "animal_id": animal.id,
             "feed_type_id": feed_type.id,
-            "unit": feed_type.unit,
+            **feed_snapshot(feed_type, record),
         },
     )
     return _record_data(record, animal.tag_number, feed_type.name)
@@ -161,7 +174,7 @@ def get_farmer_feed_records(
         from_date=from_date,
         to_date=to_date,
     )
-    return {"items": [_record_data(record, tag, name) for record, tag, name in rows]}
+    return {"items": [_record_data(*row) for row in rows]}
 
 
 def create_farmer_feed_record(
@@ -191,7 +204,7 @@ def create_farmer_feed_record(
             "animal_id": animal.id,
             "feed_type_id": feed_type.id,
             "quantity": quantity,
-            "unit": feed_type.unit,
+            **feed_snapshot(feed_type),
             "record_date": record_date,
         },
     )
@@ -243,7 +256,7 @@ def update_farmer_feed_record(
 
     update_data["animal_id"] = animal.id
     update_data["feed_type_id"] = feed_type.id
-    update_data["unit"] = feed_type.unit
+    update_data.update(feed_snapshot(feed_type, record))
     updated = repository.update_feed_record(
         db=db,
         record=record,

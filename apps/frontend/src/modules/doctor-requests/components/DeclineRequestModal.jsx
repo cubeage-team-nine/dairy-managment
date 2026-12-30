@@ -1,5 +1,5 @@
 // src/modules/doctor-requests/components/DeclineRequestModal.jsx
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { X, AlertTriangle } from 'lucide-react';
 import { DECLINE_REASONS } from '../doctor-requests.constants.js';
 

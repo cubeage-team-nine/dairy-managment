@@ -14,6 +14,7 @@ import HomePage from "../modules/marketing/pages/HomePage.jsx";
 import AboutPage from "../modules/marketing/pages/AboutPage.jsx";
 import ContactPage from "../modules/marketing/pages/ContactPage.jsx";
 import Features from "../modules/marketing/pages/Features.jsx";
+import LegalPage from "../modules/marketing/pages/LegalPage.jsx";
 import LoginPage from "../modules/auth/pages/LoginPage.jsx";
 import SignupPage from "../modules/auth/pages/SignupPage.jsx";
 
@@ -26,15 +27,12 @@ import SettingsPage from "../modules/dashboard/pages/SettingsPage.jsx";
 import FarmersPage from "../modules/farmers/pages/FarmersPage.jsx";
 import DoctorsPage from "../modules/doctors/pages/DoctorsPage.jsx";
 import DoctorProfilePage from "../modules/doctors/pages/ProfilePage.jsx";
-import FarmsPage from "../modules/farms/pages/FarmsPage.jsx";
 import MyFarmPage from "../modules/farms/pages/MyFarmPage.jsx";
 import MilkCentersPage from "../modules/milk-centers/pages/MilkCentersPage.jsx";
 import AnimalsPage from "../modules/animals/pages/AnimalsPage.jsx";
 import MilkProductionPage from "../modules/milk/pages/MilkProductionPage.jsx";
 import FeedManagementPage from "../modules/feed/pages/FeedManagementPage.jsx";
 import AdminFeedTypesPage from "../modules/feed/pages/AdminFeedTypesPage.jsx";
-import AdminFeedManagementPage from "../modules/feed/pages/AdminFeedManagementPage.jsx";
-import AdminAnimalsPage from "../modules/animals/pages/AdminAnimalsPage.jsx";
 import AdminReportsPage from "../modules/reports/pages/AdminReportsPage.jsx";
 import DmiCalculatorPage from "../modules/dmi/pages/DmiCalculatorPage.jsx";
 import HealthRecordsPage from "../modules/health/pages/HealthRecordsPage.jsx";
@@ -65,6 +63,8 @@ const AppRoutes = () => {
         <Route path={RoutePath.LOGIN} element={<LoginPage />} />
         <Route path={RoutePath.ADMIN_LOGIN} element={<LoginPage />} />
         <Route path={RoutePath.SIGNUP} element={<SignupPage />} />
+        <Route path={RoutePath.TERMS} element={<LegalPage doc="terms" />} />
+        <Route path={RoutePath.PRIVACY} element={<LegalPage doc="privacy" />} />
         <Route path={RoutePath.FEATURES} element={<Features />} />
       </Route>
 
@@ -88,8 +88,8 @@ const AppRoutes = () => {
             />
             <Route path={RoutePath.ADMIN_FARMERS} element={<FarmersPage />} />
             <Route path={RoutePath.ADMIN_DOCTORS} element={<DoctorsPage />} />
-            <Route path={RoutePath.ADMIN_ANIMALS} element={<AdminAnimalsPage />} />
-            <Route path={RoutePath.ADMIN_FARMS} element={<FarmsPage />} />
+            <Route path={RoutePath.ADMIN_ANIMALS} element={<Navigate to={RoutePath.ADMIN_DASHBOARD} replace />} />
+            <Route path={RoutePath.ADMIN_FARMS} element={<Navigate to={RoutePath.ADMIN_DASHBOARD} replace />} />
             <Route
               path={RoutePath.ADMIN_MILK_CENTERS}
               element={<MilkCentersPage />}
@@ -100,8 +100,9 @@ const AppRoutes = () => {
             />
             <Route
               path={RoutePath.ADMIN_FEED_MANAGEMENT}
-              element={<AdminFeedManagementPage />}
+              element={<Navigate to={RoutePath.ADMIN_DASHBOARD} replace />}
             />
+            <Route path={RoutePath.ADMIN_MARKETPLACE} element={<MarketplacePage />} />
             <Route path={RoutePath.ADMIN_REPORTS} element={<AdminReportsPage />} />
             <Route path={RoutePath.ADMIN_SETTINGS} element={<SettingsPage />} />
           </Route>

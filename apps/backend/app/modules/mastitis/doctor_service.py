@@ -1,3 +1,5 @@
+from sqlalchemy import func
+from app.modules.health.clinical import details, prepare
 import uuid
 
 from sqlalchemy import or_
@@ -24,7 +26,7 @@ def _doctor(db, user_id):
     return result[0]
 
 
-def _case_item(db, record, tag):
+def _case_item(db, record, tag, doctor_id):
     row = (
         db.query(Animal, Farm, FarmerProfile, User)
         .join(Pan, Animal.pan_id == Pan.id)
@@ -36,7 +38,7 @@ def _case_item(db, record, tag):
     )
     animal, farm, farmer, user = row
     return {
-        **_record_data(record, tag),
+        **_record_data(record, tag, doctor_id),
         "animal_name": animal.tag_number,
         "animal_type": animal.animal_type,
         "breed": animal.breed,
@@ -50,6 +52,7 @@ def _snapshot(record):
     keys = (
         "animal_id", "test_date", "test_name", "result", "treatment", "recovery_date",
         "follow_up_date", "symptoms", "affected_quarter", "severity", "diagnosis",
+        "request_id", "previous_id", "observed_date", "treatment_start_date", "treatment_end_date", "recurrence",
         "medicine", "dose", "status", "doctor_notes",
     )
     return {key: (str(getattr(record, key)) if getattr(record, key) is not None else None) for key in keys}
@@ -66,13 +69,14 @@ def list_doctor_mastitis_cases(db: Session, user_id: uuid.UUID):
     ).filter(
         or_(MastitisRecord.doctor_id == doctor.id, MastitisRecord.doctor_id.is_(None)),
         MastitisRecord.animal_id.in_(assigned_ids),
-    ).order_by(MastitisRecord.test_date.desc()).all()
-    return {"items": [_case_item(db, record, tag) for record, tag in rows]}
+    ).order_by(func.coalesce(MastitisRecord.observed_date, MastitisRecord.test_date).desc()).all()
+    return {"items": [_case_item(db, record, tag, doctor.id) for record, tag in rows]}
 
 
 def create_doctor_mastitis_case(db: Session, user_id: uuid.UUID, animal_id: uuid.UUID, data: dict):
     get_assigned_animal(db, user_id, animal_id)
     doctor = _doctor(db, user_id)
+    prepare(db, MastitisRecord, animal_id, data, doctor.id)
     record = MastitisRecord(animal_id=animal_id, doctor_id=doctor.id, **data)
     db.add(record)
     db.flush()
@@ -80,7 +84,7 @@ def create_doctor_mastitis_case(db: Session, user_id: uuid.UUID, animal_id: uuid
     db.commit()
     db.refresh(record)
     animal = db.query(Animal).filter(Animal.id == animal_id).first()
-    return _case_item(db, record, animal.tag_number)
+    return _case_item(db, record, animal.tag_number, doctor.id)
 
 
 def update_doctor_mastitis_case(db: Session, user_id: uuid.UUID, case_id: uuid.UUID, data: dict):
@@ -92,14 +96,14 @@ def update_doctor_mastitis_case(db: Session, user_id: uuid.UUID, case_id: uuid.U
     if record is None:
         raise NotFoundError("Mastitis case not found.")
     get_assigned_animal(db, user_id, record.animal_id)
-    record.doctor_id = doctor.id
+    prepare(db, MastitisRecord, record.animal_id, data, doctor.id, record)
     db.add(MastitisCaseHistory(case_id=record.id, doctor_id=doctor.id, snapshot=_snapshot(record)))
     for field, value in data.items():
         setattr(record, field, value)
     db.commit()
     db.refresh(record)
     animal = db.query(Animal).filter(Animal.id == record.animal_id).first()
-    return _case_item(db, record, animal.tag_number)
+    return _case_item(db, record, animal.tag_number, doctor.id)
 
 
 def get_doctor_mastitis_case_history(db: Session, user_id: uuid.UUID, case_id: uuid.UUID):
@@ -111,6 +115,8 @@ def get_doctor_mastitis_case_history(db: Session, user_id: uuid.UUID, case_id: u
     if record is None:
         raise NotFoundError("Mastitis case not found.")
     get_assigned_animal(db, user_id, record.animal_id)
+    if not record.doctor_id:
+        return {"items": record.revisions or []}
     history = db.query(MastitisCaseHistory).filter(
         MastitisCaseHistory.case_id == case_id,
         MastitisCaseHistory.doctor_id == doctor.id,

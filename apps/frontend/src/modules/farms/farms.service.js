@@ -21,6 +21,3 @@ export const getFarmPhotoContent = (contentUrl) =>
 
 export const deleteFarmPhoto = (farmId, photoId) =>
   withMutationToast(api.delete(`/farms/${farmId}/photos/${photoId}`), { success: 'Farm photo deleted successfully!', error: 'Failed to delete farm photo.' })
-
-// ── Admin endpoints ───────────────────────────────────────────────────────
-export const getAdminFarms = (params) => api.get('/admin/farms', { params })

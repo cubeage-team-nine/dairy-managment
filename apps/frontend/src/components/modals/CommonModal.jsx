@@ -1,29 +1,41 @@
+import { useEffect, useId, useRef } from 'react'
+
 function CommonModal({ isOpen, onClose, title, children }) {
+  const dialogRef = useRef(null)
+  const headingId = useId()
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!isOpen || !dialog) return
+    if (!dialog.open) dialog.showModal()
+    return () => { if (dialog.open) dialog.close() }
+  }, [isOpen])
+
   if (!isOpen) return null
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-      onClick={onClose}
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={headingId}
+      className="fixed inset-0 m-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-lg overflow-hidden rounded-2xl border border-border bg-white p-0 text-foreground shadow-xl backdrop:bg-[#10251b]/60"
+      onCancel={event => { event.preventDefault(); onClose() }}
+      onClick={event => {
+        if (event.target !== event.currentTarget) return
+        const box = event.currentTarget.getBoundingClientRect()
+        if (event.clientX < box.left || event.clientX > box.right ||
+            event.clientY < box.top || event.clientY > box.bottom) onClose()
+      }}
     >
-      <div
-        className="w-full max-w-lg rounded-xl border border-[#e2e3dd] bg-white shadow-lg"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between border-b border-[#e5e6e1] px-6 py-4">
-          <h2 className="text-lg font-bold text-[#161a17]">{title}</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="rounded-md p-1 text-[#8c928e] transition hover:bg-[#f3f4ef] hover:text-[#1c211d]"
-          >
-            <span className="text-xl leading-none">&times;</span>
+      <div className="flex max-h-[calc(100dvh-1.5rem)] min-h-0 flex-col">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border bg-primary-soft px-4 py-3 sm:px-6">
+          <h2 id={headingId} className="min-w-0 break-words text-lg font-bold">{title}</h2>
+          <button type="button" onClick={onClose} aria-label="Close" className="grid size-11 shrink-0 place-items-center rounded-lg text-foreground hover:bg-white">
+            <span aria-hidden="true" className="text-xl leading-none">&times;</span>
           </button>
         </div>
-        <div className="max-h-[80vh] overflow-y-auto px-6 py-5">{children}</div>
+        <div className="min-h-0 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">{children}</div>
       </div>
-    </div>
+    </dialog>
   )
 }
 

@@ -38,6 +38,9 @@ class FarmerDetailResponse(FarmerListItem):
     middle_name: str | None
     last_name: str | None
     pincode: str | None
+    plan: str = "FREE"
+    farms_count: int = 0
+    pans_count: int = 0
     is_verified: bool
     registered_at: datetime
     farms: list[FarmerFarmDetails]

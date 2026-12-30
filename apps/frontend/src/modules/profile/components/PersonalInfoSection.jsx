@@ -1,5 +1,8 @@
-import { User, Mail, Phone, Shield } from 'lucide-react'
-import { ROLE_LABELS } from '../../../core/constants/app.constants.js'
+import { Link } from 'react-router-dom'
+import RoutePath from '../../../core/constants/routes.constant.js'
+import { mobileInput } from '../../auth/formErrors.js'
+import { User, Mail, Phone, Shield, MapPin } from 'lucide-react'
+import { ROLE_LABELS, USER_ROLES } from '../../../core/constants/app.constants.js'
 import FormInput from '../../../components/forms/FormInput.jsx'
 import ErrorMessage from '../../../components/common/ErrorMessage.jsx'
 import { useProfileForm } from '../profile.hooks.js'
@@ -18,17 +21,26 @@ function InfoRow({ icon: Icon, label, value }) {
   )
 }
 
+const farmerFields = [
+  ['first_name', 'First Name', 100],
+  ['middle_name', 'Middle Name', 100],
+  ['last_name', 'Last Name', 100],
+  ['village', 'Village', 150],
+  ['pincode', 'PIN Code', 10],
+]
+
 function PersonalInfoSection() {
   const { user, isEditing, setIsEditing, isSaving, error, save } = useProfileForm()
 
+  const farmer = user?.role === USER_ROLES.FARMER
   const handleSubmit = (event) => {
     event.preventDefault()
     const formData = new FormData(event.target)
-    save({
-      full_name: formData.get('full_name'),
-      email: formData.get('email'),
-      mobile_number: formData.get('mobile_number'),
-    })
+    const values = Object.fromEntries(formData)
+    if (farmer) {
+      for (const [key] of farmerFields) values[key] = values[key].trim() || null
+    }
+    save(values)
   }
 
   if (!user) return null
@@ -48,14 +60,14 @@ function PersonalInfoSection() {
         <form onSubmit={handleSubmit} className="space-y-4">
           {error && <ErrorMessage message={error} />}
 
-          <FormInput
-            id="full_name"
-            name="full_name"
-            label="Full Name"
-            icon={User}
-            defaultValue={user.full_name ?? ''}
-            required
-          />
+          {farmer ? farmerFields.map(([key, label, maxLength]) => (
+            <FormInput key={key} id={key} name={key} label={label}
+              defaultValue={user[key] ?? ''} maxLength={maxLength}
+              required={key === 'first_name'} pattern={key === 'first_name' ? '.*\\S.*' : undefined} />
+          )) : (
+            <FormInput id="full_name" name="full_name" label="Full Name" icon={User}
+              defaultValue={user.full_name ?? ''} maxLength={150} required />
+          )}
           <FormInput
             id="email"
             name="email"
@@ -69,6 +81,7 @@ function PersonalInfoSection() {
             id="mobile_number"
             name="mobile_number"
             type="tel"
+            {...mobileInput}
             label="Phone Number"
             icon={Phone}
             defaultValue={user.mobile_number ?? ''}
@@ -92,9 +105,16 @@ function PersonalInfoSection() {
       ) : (
         <div>
           <InfoRow icon={User} label="Full Name" value={user.full_name} />
+          {farmer && <>
+            <InfoRow icon={MapPin} label="Village" value={user.village} />
+            <InfoRow icon={MapPin} label="PIN Code" value={user.pincode} />
+          </>}
           <InfoRow icon={Mail} label="Email" value={user.email} />
           <InfoRow icon={Phone} label="Phone Number" value={user.mobile_number} />
           <InfoRow icon={Shield} label="Role" value={ROLE_LABELS[user.role]} />
+          {farmer && user.has_farm === false && (
+            <Link to={RoutePath.FARMER_FARM} className="btn-primary mt-4">Continue to My Farm</Link>
+          )}
         </div>
       )}
     </div>

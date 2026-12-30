@@ -64,6 +64,29 @@ def create_feed_record(db: Session, record_data: dict):
     return record
 
 
+def _original_farm_name():
+    # The first transfer after entry identifies the pen at the time of recording.
+    from sqlalchemy import func, select
+    from sqlalchemy.orm import aliased
+    from app.modules.animals.model import AnimalPanHistory
+
+    source = aliased(Pan)
+    original = aliased(Farm)
+    previous = (
+        select(original.name)
+        .select_from(AnimalPanHistory)
+        .join(source, AnimalPanHistory.from_pan_id == source.id)
+        .join(original, source.farm_id == original.id)
+        .where(AnimalPanHistory.animal_id == FeedRecord.animal_id,
+               AnimalPanHistory.moved_at > FeedRecord.created_at)
+        .order_by(AnimalPanHistory.moved_at)
+        .limit(1)
+        .correlate(FeedRecord)
+        .scalar_subquery()
+    )
+    return func.coalesce(previous, Farm.name)
+
+
 def get_feed_records_by_farmer(
     db: Session,
     farmer_id,
@@ -72,7 +95,7 @@ def get_feed_records_by_farmer(
     to_date: date | None = None,
 ):
     query = (
-        db.query(FeedRecord, Animal.tag_number, FeedType.name)
+        db.query(FeedRecord, Animal.tag_number, FeedType.name, _original_farm_name())
         .join(Animal, FeedRecord.animal_id == Animal.id)
         .join(Pan, Animal.pan_id == Pan.id)
         .join(Farm, Pan.farm_id == Farm.id)
@@ -111,7 +134,7 @@ def get_admin_feed_records(db: Session):
             FeedRecord,
             Animal.tag_number,
             FeedType.name,
-            Farm.name,
+            _original_farm_name(),
             User.full_name,
         )
         .join(Animal, FeedRecord.animal_id == Animal.id)

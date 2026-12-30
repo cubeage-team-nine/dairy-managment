@@ -51,8 +51,12 @@ def get_doctor_dashboard(db: Session, user_id):
         raise NotFoundError("Doctor profile not found.")
 
     profile, user = row
-    counts = repository.get_doctor_request_counts(db, profile.id)
-    request_rows = repository.get_recent_doctor_requests(db, profile.id)
+    from app.modules.doctor_requests.doctor_service import list_doctor_requests
+    requests = list_doctor_requests(db, user_id)["items"]
+    counts = {"total_health_requests": len(requests)}
+    for field, status in (("pending_requests", "PENDING"), ("accepted_requests", "ACCEPTED"),
+                          ("rejected_requests", "REJECTED"), ("completed_treatments", "COMPLETED")):
+        counts[field] = sum(row["status"] == status for row in requests)
     treatment_rows = repository.get_recent_doctor_treatments(db, profile.id)
 
     return {
@@ -67,19 +71,7 @@ def get_doctor_dashboard(db: Session, user_id):
             "is_available": profile.is_available,
         },
         **counts,
-        "recent_health_requests": [
-            {
-                "id": request.id,
-                "animal_tag": animal_tag,
-                "breed": breed,
-                "farm_name": farm_name,
-                "farmer_name": farmer_name,
-                "request_description": request.request_description,
-                "status": request.status,
-                "requested_at": request.requested_at,
-            }
-            for request, animal_tag, breed, farm_name, farmer_name in request_rows
-        ],
+        "recent_health_requests": requests[:5],
         "recent_treatments": [
             {
                 "id": record.id,
@@ -110,7 +102,7 @@ def get_farmer_dashboard(db: Session, user_id):
             "health_alerts": [],
         }
 
-    farmer_name = " ".join(
+    farmer_name = farmer.user.full_name or " ".join(
         part
         for part in [
             farmer.first_name,

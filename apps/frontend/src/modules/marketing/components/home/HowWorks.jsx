@@ -1,4 +1,3 @@
-import React from "react";
 
 const steps = [
   {
@@ -23,11 +22,11 @@ const steps = [
 
 const HowWorks = () => {
   return (
-    <section id="how-it-works" className="bg-[#FDFDF8] py-14 sm:py-18 lg:py-24">
+    <section id="how-it-works" className="bg-[#FDFDF8] marketing-section">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
 
        
-        <div className="mb-10 sm:mb-14">
+        <div className="marketing-section-heading">
        
           <div className="mb-4 inline-flex items-center rounded-full bg-[#EBF7EE] border border-[#CEEAD5] px-3.5 py-1.5 shadow-xs">
             <span className="eyebrow text-[#1F6B3E] text-[11px] sm:text-xs font-bold tracking-[0.08em]">

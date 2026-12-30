@@ -1,9 +1,7 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Search, Bell, X, AlertTriangle } from 'lucide-react'
-import { useAuth } from '../../../core/hooks/useAuth.js'
-import { ROLE_LABELS } from '../../../core/constants/app.constants.js'
-import RoutePath from '../../../core/constants/routes.constant.js'
+import { useEffect, useState } from 'react'
+import api from '../../../core/services/api'
+import FeedComparison from '../components/FeedComparison'
+import { AlertTriangle } from 'lucide-react'
 
 import { useDmiCalculator } from '../dmi.hooks.js'
 import DmiFormInputs from '../components/DmiFormInputs.jsx'
@@ -12,11 +10,9 @@ import DmiRationBreakdown from '../components/DmiRationBreakdown.jsx'
 import DmiEmptyState from '../components/DmiEmptyState.jsx'
 
 function DmiCalculatorPage() {
-  const { user } = useAuth()
-  const [searchQuery, setSearchQuery] = useState('')
 
   const {
-    inputs,
+    inputs, snapshot, clear, error,
     setLiveWeight,
     setMilkYield,
     setMilkFat,
@@ -28,75 +24,63 @@ function DmiCalculatorPage() {
     updateRoughageRatio,
   } = useDmiCalculator()
 
-  const userName = user?.name || 'Rajesh Kumar'
-  const userRoleText = user?.role ? ROLE_LABELS[user.role] : 'Farmer'
-  const userInitial = userName.charAt(0).toUpperCase()
+  const [animals, setAnimals] = useState([])
+  const [history, setHistory] = useState([])
+  const [loadError, setLoadError] = useState('')
+  const [selection, setSelection] = useState({ animal_id: null, record_date: new Date().toLocaleDateString('sv-SE'), complete: false })
+  useEffect(() => {
+    let active = true
+    Promise.all([api.get('/animals'), api.get('/dmi')]).then(([animals, history]) => {
+      if (active) {
+        setAnimals(animals.data.items)
+        setHistory(history.data.items)
+      }
+    }).catch(() => { if (active) setLoadError('Could not load animals or recent calculations.') })
+    return () => { active = false }
+  }, [snapshot])
+  const changeSource = patch => {
+    clear()
+    setSelection({ ...selection, complete: false, ...patch })
+  }
+
 
   return (
-    <div className="-m-6 min-h-screen bg-background text-foreground">
-      {/* ==============================================
-          TOP HEADER BAR (Matching Figma Top Bar)
-      =============================================== */}
-      <header className="flex flex-col gap-4 border-b border-border bg-card px-8 py-5 sm:flex-row sm:items-center sm:justify-between">
+    <div className="min-w-0 space-y-4 text-foreground">
+      <header className="px-1 py-2">
         <h1 className="text-2xl font-bold tracking-tight text-foreground font-heading">
           Dry Matter Intake (DMI) Calculator
         </h1>
-
-        <div className="flex items-center gap-5">
-          {/* Search Bar */}
-          <div className="relative w-full sm:w-72">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search animals, tasks, records..."
-              className="h-9 w-full rounded-md border border-border bg-background pl-9 pr-3 text-xs text-foreground outline-none transition placeholder:text-muted-foreground focus:border-primary focus:bg-card"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-
-          {/* Notification Button */}
-          <Link
-            to={RoutePath.FARMER_NOTIFICATIONS}
-            className="relative rounded-full p-2 text-muted-foreground hover:bg-background"
-            aria-label="Notifications"
-          >
-            <Bell className="h-4 w-4" />
-            <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-destructive" />
-          </Link>
-
-          {/* User Profile Badge */}
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-white shadow-xs">
-              {userInitial}
-            </div>
-            <div className="flex flex-col text-left">
-              <span className="text-xs font-semibold text-foreground">{userName}</span>
-              <span className="text-[10px] text-muted-foreground">{userRoleText}</span>
-            </div>
-          </div>
-        </div>
       </header>
 
       {/* ==============================================
           MAIN CONTENT AREA (Matched to 1200 Fill Canvas)
       =============================================== */}
-      <main className="p-6 md:p-8 max-w-[1200px] mx-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+      <section className="mx-auto w-full min-w-0 max-w-[1200px]">
+        <div className="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-2">
           
           {/* ==============================================
               LEFT CARD: CALCULATOR INPUTS
           =============================================== */}
-          <div>
+          <fieldset disabled={isCalculating} className="min-w-0 space-y-4">
+            <div className="space-y-3 rounded-xl border bg-card p-6 text-sm">
+              <h2 className="font-semibold">Compare with recorded feed</h2>
+              <label className="block">Animal
+                <select name="animal_id" className="mt-1 block w-full rounded-md border p-2" value={selection.animal_id ?? ''}
+                  onChange={e => { handleReset(); changeSource({ animal_id: e.target.value || null }) }}>
+                  <option value="">Estimate only</option>
+                  {animals.filter(a => a.status === 'ACTIVE').map(a => <option key={a.id} value={a.id}>{a.tag_number} / {a.animal_type}</option>)}
+                </select>
+              </label>
+              <label className="block">Feed date
+                <input name="record_date" type="date" className="mt-1 block w-full rounded-md border p-2" value={selection.record_date}
+                  onChange={e => { handleReset(); changeSource({ record_date: e.target.value }) }} />
+              </label>
+              {selection.animal_id && <label className="flex gap-2">
+                <input type="checkbox" checked={selection.complete} onChange={e => changeSource({ complete: e.target.checked })} />
+                All feed for this animal and date has been logged
+              </label>}
+              {(error || loadError) && <p className="text-red-700" role="alert">{error || loadError}</p>}
+            </div>
             <DmiFormInputs
               inputs={inputs}
               setLiveWeight={setLiveWeight}
@@ -104,10 +88,10 @@ function DmiCalculatorPage() {
               setMilkFat={setMilkFat}
               setLactationStage={setLactationStage}
               isCalculating={isCalculating}
-              onSubmit={handleCalculate}
-              onReset={handleReset}
+              onSubmit={event => handleCalculate(event, selection)}
+              onReset={() => { handleReset(); changeSource({ animal_id: null }) }}
             />
-          </div>
+          </fieldset>
 
           {/* ==============================================
               RIGHT CARD: CALCULATION RESULTS
@@ -116,7 +100,7 @@ function DmiCalculatorPage() {
             <div>
               <h2 className="text-lg font-bold text-foreground font-heading">Calculation Results</h2>
               <p className="mt-1 text-xs text-muted-foreground">
-                Based on National Research Council (NRC) standards.
+                Existing fat-corrected milk estimate. Logged feed may differ from actual consumption.
               </p>
             </div>
 
@@ -143,6 +127,7 @@ function DmiCalculatorPage() {
               <div className="space-y-6 transition-all duration-300 ease-out">
                 <DmiResultCard dmi={results.dmi} bwPercent={results.bwPercent} />
 
+                {snapshot && <FeedComparison calculation={snapshot} />}
                 <DmiRationBreakdown
                   roughageKg={results.roughageKg}
                   roughagePct={results.roughagePct}
@@ -167,7 +152,14 @@ function DmiCalculatorPage() {
           </div>
 
         </div>
-      </main>
+        <section className="mt-6 space-y-2 rounded-xl border bg-card p-5">
+          <h2 className="font-semibold">Recent calculations</h2>
+          {history.map(row => <details key={row.id}>
+            <summary className="cursor-pointer py-2 text-sm">{row.inputs.record_date} ? {animals.find(a => a.id === row.inputs.animal_id)?.tag_number || 'Estimate only'} ? {row.required} kg DM</summary>
+            <FeedComparison calculation={row} />
+          </details>)}
+        </section>
+      </section>
     </div>
   )
 }

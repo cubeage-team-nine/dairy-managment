@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { bindSession, sessionToken } from '../core/services/api'
+import { resume, device, trust } from '../modules/access/storage'
 import { AuthContext } from './AuthContext.js'
 import { STORAGE_KEYS } from '../core/constants/app.constants.js'
 import { getMe, logout as logoutRequest } from '../modules/auth/auth.service.js'
@@ -29,10 +31,17 @@ export function AuthProvider({ children }) {
       .then(({ data }) => {
         if (!ignore) setUser(data)
       })
-      .catch(() => {
+      .catch(error => {
         if (!ignore) {
+          const cached = !error.response && resume(sessionToken())
+          if (cached) {
+            setUser(cached)
+            return
+          }
+          if (sessionToken() !== getStoredToken()) return
           localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN)
           sessionStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN)
+          bindSession()
           setUser(null)
           setIsAuthenticated(false)
         }
@@ -53,19 +62,25 @@ export function AuthProvider({ children }) {
     sessionStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN)
     const storage = rememberMe ? localStorage : sessionStorage
     storage.setItem(STORAGE_KEYS.AUTH_TOKEN, token)
+    bindSession()
+    if (userData.role === 'FARMER' && device(userData.id)) {
+      try { trust(device(userData.id), token) } catch { /* Online access remains available. */ }
+    }
     setUser(userData)
     setIsAuthenticated(true)
   }
 
   const logout = async () => {
     try {
-      await logoutRequest()
+      if (navigator.onLine) await logoutRequest()
     } catch {
       // Token may already be invalid/expired (or this was a dev-login session) —
       // local state still needs clearing either way.
     }
+    if (sessionToken() !== getStoredToken()) return location.reload()
     localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN)
     sessionStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN)
+    bindSession()
     setUser(null)
     setIsAuthenticated(false)
   }

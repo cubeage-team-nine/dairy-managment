@@ -14,6 +14,7 @@ from app.modules.animals.schema import (
     AnimalListResponse,
     AnimalResponse,
     AnimalUpdate,
+    AnimalTransfer,
 )
 from app.modules.animals.service import (
     create_admin_animal,
@@ -21,6 +22,8 @@ from app.modules.animals.service import (
     delete_admin_animal,
     delete_farmer_animal,
     get_farmer_animal,
+    animal_history,
+    transfer_animal,
     get_farmer_animals,
     get_admin_animal_options,
     get_admin_animals,
@@ -163,6 +166,26 @@ def get_farmer_animal_route(
         user_id=current_user.id,
         animal_id=animal_id,
     )
+
+
+@router.post("/{animal_id}/transfer", response_model=AnimalResponse)
+def transfer_route(
+    animal_id: uuid.UUID,
+    payload: AnimalTransfer,
+    db: Session = Depends(get_db),
+    current_user=Depends(require_roles(UserRole.FARMER)),
+):
+    return transfer_animal(db, current_user.id, animal_id, payload)
+
+
+@router.get("/{animal_id}/history")
+def get_history(
+    animal_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_user=Depends(require_roles(UserRole.FARMER)),
+):
+    animal = get_farmer_animal(db, current_user.id, animal_id)
+    return animal_history(db, animal)
 
 
 @router.put(

@@ -1,5 +1,4 @@
 // src/modules/doctor-requests/components/VeterinarySidebar.jsx
-import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   Home,
@@ -9,13 +8,11 @@ import {
   AlertTriangle,
   User,
   Settings,
-  Activity,
 } from 'lucide-react';
 import RoutePath from '../../../core/constants/routes.constant.js';
 import { ACTIVE_LABS, DOCTOR_PROFILE } from '../doctor-requests.constants.js';
 
 export default function VeterinarySidebar({
-  activeLabModal,
   setActiveLabModal,
   className = '',
 }) {

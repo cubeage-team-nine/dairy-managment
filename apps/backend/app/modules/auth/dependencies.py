@@ -1,4 +1,5 @@
 import uuid
+from hashlib import sha256
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
@@ -9,7 +10,7 @@ from app.core.config import settings
 from app.core.constants import AccountStatus, UserRole
 from app.core.security import decode_token
 
-from app.modules.users.model import User
+from app.modules.users.model import RevokedSession, User
 
 
 oauth2_scheme = OAuth2PasswordBearer(
@@ -38,6 +39,9 @@ def get_current_user(
 
     except (ValueError, TypeError) as exc:
         raise credentials_exception from exc
+
+    if db.get(RevokedSession, sha256(token.encode()).hexdigest()):
+        raise credentials_exception
 
     user = db.get(User, user_id)
 

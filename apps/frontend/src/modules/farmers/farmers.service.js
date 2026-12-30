@@ -16,7 +16,7 @@ export const getApprovedDoctors = () => api.get('/farmer/doctors')
 
 // ── Health Requests ───────────────────────────────────────────────────────
 /** Submit a new animal health request */
-export const submitHealthRequest = (payload) => withMutationToast(api.post('/farmer/health-requests', payload), { success: 'Doctor request sent successfully!', error: 'Failed to send doctor request.' })
+export const submitHealthRequest = payload => api.post('/farmer/health-requests', payload)
 
 /** Fetch all health requests submitted by the logged-in farmer */
 export const getMyHealthRequests = () => api.get('/farmer/health-requests')

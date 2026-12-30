@@ -22,7 +22,10 @@ from app.modules.milk.service import (
 )
 
 
+from app.modules.milk.settlement import router as settlement_router
+
 router = APIRouter()
+router.include_router(settlement_router)
 
 
 @router.post(
@@ -35,12 +38,10 @@ def create_farmer_milk_record_route(
     db: Session = Depends(get_db),
     current_user=Depends(require_roles(UserRole.FARMER)),
 ):
-    record_data = payload.model_dump(exclude_unset=True)
-    record_data.setdefault("record_date", payload.record_date)
     return create_farmer_milk_record(
         db=db,
         user_id=current_user.id,
-        record_data=record_data,
+        record_data=payload.model_dump(),
     )
 
 

@@ -1,10 +1,11 @@
+import { useSearchParams } from 'react-router-dom'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Search, RefreshCw, CheckCircle, Clock, Stethoscope, XCircle, ClipboardList } from 'lucide-react'
 import StatCard from '../../../components/common/StatCard'
 import CommonModal from '../../../components/modals/CommonModal'
 import TableEmptyState from '../../../components/tables/TableEmptyState'
 import TablePagination from '../../../components/tables/TablePagination'
-import { acceptRequest, rejectRequest, completeRequest, fetchHealthRequests } from '../doctor-requests.service'
+import { openOffer, acceptRequest, rejectRequest, completeRequest, fetchHealthRequests } from '../doctor-requests.service'
 
 const pageSize = 10
 const statusColor = {
@@ -46,24 +47,49 @@ export default function HealthRequestsPage() {
       (!fromDate || requestedDate >= fromDate) && (!toDate || requestedDate <= toDate)
   }), [requests, search, status, fromDate, toDate])
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize))
-  const rows = filtered.slice((page - 1) * pageSize, page * pageSize)
+  const currentPage = Math.min(page, pages)
+  const rows = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize)
   const count = (value) => requests.filter((request) => request.status === value).length
+
+  const [params, setParams] = useSearchParams()
+  const showDetails = useCallback(async request => {
+    try {
+      if (request.status === 'PENDING') {
+        const { data } = await openOffer(request.id)
+        request = { ...request, opened_at: data.opened_at }
+        setRequests(rows => rows.map(row => row.id === request.id ? request : row))
+      }
+      setSelected(request)
+    } catch {
+      await load()
+      setError('Offer unavailable. Check the refreshed list.')
+    }
+  }, [load])
+  useEffect(() => {
+    const id = params.get('offer')
+    if (!id || loading) return
+    setParams({}, { replace: true })
+    const item = requests.find(r => r.id === id)
+    if (item) showDetails(item)
+    else setError('This offer is no longer available.')
+  }, [params, setParams, requests, loading, showDetails])
 
   const act = async (request, action) => {
     setBusyId(request.id); setError(''); setNotice('')
     try {
-      const response = action === 'accept' ? await acceptRequest(request.id)
+      action === 'accept' ? await acceptRequest(request.id)
         : action === 'reject' ? await rejectRequest(request.id)
           : await completeRequest(request.id, completion.trim())
-      setRequests((current) => current.map((item) => item.id === request.id ? { ...item, status: response.data.status } : item))
+      await load()
       setSelected(null); setCompletion('')
       setNotice(`Request ${action === 'accept' ? 'accepted' : action === 'reject' ? 'rejected' : 'completed'}.`)
     } catch (err) {
+      await load()
       setError(err.response?.data?.detail || 'Unable to update this request.')
     } finally { setBusyId('') }
   }
 
-  return <div className="space-y-6 p-5 text-slate-800 md:p-7">
+  return <div className="space-y-4 p-3 text-slate-800 md:p-4">
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div><h1 className="text-2xl font-bold">Health Requests</h1><p className="mt-1 text-sm text-slate-500">Farmer requests assigned to your doctor account.</p></div>
       <button type="button" onClick={load} disabled={loading} className="flex items-center gap-2 rounded-lg border bg-white px-3 py-2 text-sm"><RefreshCw size={15} className={loading ? 'animate-spin' : ''}/> Refresh</button>
@@ -89,22 +115,24 @@ export default function HealthRequestsPage() {
         : rows.length ? <div className="overflow-x-auto"><table className="w-full min-w-[900px] text-left text-sm">
           <thead className="bg-slate-50 text-xs text-slate-500"><tr>{['REQUEST','FARMER','FARM','ANIMAL','VILLAGE','PRIORITY','REQUEST DATE','STATUS','ACTIONS'].map((label) => <th key={label} className="px-4 py-3">{label}</th>)}</tr></thead>
           <tbody className="divide-y">{rows.map((request) => <tr key={request.id}>
-            <td className="px-4 py-3"><button type="button" onClick={() => setSelected(request)} className="font-medium text-green-800 hover:underline">{String(request.id).slice(0, 8)}</button><p className="max-w-52 truncate text-xs text-slate-500">{request.request_description}</p></td>
-            <td className="px-4 py-3">{request.farmer_name}<p className="text-xs text-slate-500">{request.farmer_contact}</p></td>
+            <td className="px-4 py-3"><button type="button" onClick={() => showDetails(request)} className="font-medium text-green-800 hover:underline">{String(request.id).slice(0, 8)}</button><p className="max-w-52 truncate text-xs text-slate-500">{request.request_description}</p></td>
+            <td className="px-4 py-3">{request.farmer_name || (request.status === 'PENDING' ? 'Private until accepted' : '?')}<p className="text-xs text-slate-500">{request.farmer_contact}</p></td>
             <td className="px-4 py-3">{request.farm_name || '—'}</td>
-            <td className="px-4 py-3">{request.animal_name}<p className="text-xs text-slate-500">{request.animal_type} · {request.breed || 'Breed not listed'}{request.animal_gender ? ` · ${request.animal_gender}` : ''}</p></td>
-            <td className="px-4 py-3">{request.village || '—'}</td><td className="px-4 py-3">{request.priority || 'MEDIUM'}</td><td className="px-4 py-3">{dateText(request.requested_at)}</td>
-            <td className="px-4 py-3"><span className={`rounded-full px-2.5 py-1 text-xs ${statusColor[request.status] || 'bg-slate-100 text-slate-600'}`}>{request.status}</span></td>
-            <td className="px-4 py-3"><div className="flex gap-2"><button type="button" onClick={() => setSelected(request)} className="text-xs text-slate-600 underline">Details</button>
+            <td className="px-4 py-3">{request.distance_km != null && <span>~{request.distance_km} km</span>}{request.animal_name}<p className="text-xs text-slate-500">{request.animal_type} · {request.breed || 'Breed not listed'}{request.animal_gender ? ` · ${request.animal_gender}` : ''}</p></td>
+            <td className="px-4 py-3">{request.village || '—'}</td><td className="px-4 py-3">{request.priority || '?'}</td><td className="px-4 py-3">{dateText(request.requested_at)}</td>
+            <td className="px-4 py-3"><span className={`rounded-full px-2.5 py-1 text-xs ${statusColor[request.status] || 'bg-slate-100 text-slate-600'}`}>{request.status}</span>{request.status === 'PENDING' && <p className="mt-2 text-xs">{request.opened_at ? 'Opened' : 'New offer'}</p>}</td>
+            <td className="px-4 py-3"><div className="flex gap-2"><button type="button" onClick={() => showDetails(request)} className="text-xs text-slate-600 underline">Details</button>
               {request.status === 'PENDING' && <><button type="button" disabled={busyId === request.id} onClick={() => act(request, 'accept')} className="text-xs font-semibold text-green-700 disabled:opacity-50">Accept</button><button type="button" disabled={busyId === request.id} onClick={() => act(request, 'reject')} className="text-xs font-semibold text-red-600 disabled:opacity-50">Reject</button></>}
               {request.status === 'ACCEPTED' && <button type="button" onClick={() => { setSelected(request); setCompletion('') }} className="text-xs font-semibold text-blue-700">Complete</button>}
             </div></td>
           </tr>)}</tbody>
         </table></div> : <TableEmptyState message={search || status !== 'All' ? 'No matching requests.' : 'No farmer requests have been sent to your account yet.'}/>}
-      {!loading && <div className="border-t p-4"><TablePagination page={page} pageSize={pageSize} total={filtered.length} onPageChange={setPage}/></div>}
+      {!loading && <div className="border-t p-4"><TablePagination page={currentPage} pageSize={pageSize} total={filtered.length} onPageChange={setPage}/></div>}
     </section>
     <CommonModal isOpen={Boolean(selected)} onClose={() => { setSelected(null); setCompletion('') }} title="Health Request Details">
-      {selected && <div className="space-y-3 text-sm"><div><p className="text-xs uppercase text-slate-400">Request</p><p>{selected.id} · {dateText(selected.requested_at)}</p></div><div><p className="text-xs uppercase text-slate-400">Farmer</p><p>{selected.farmer_name} · {selected.farmer_contact || 'No phone listed'}</p></div><div><p className="text-xs uppercase text-slate-400">Farm</p><p>{selected.farm_name || '—'} · {selected.village || '—'}</p></div><div><p className="text-xs uppercase text-slate-400">Animal</p><p>{selected.animal_name} ({selected.animal_tag}) · {selected.animal_type} · {selected.breed || 'Breed not listed'}{selected.animal_gender ? ` · ${selected.animal_gender}` : ''}</p></div><div><p className="text-xs uppercase text-slate-400">Issue / symptoms reported</p><p className="whitespace-pre-wrap">{selected.request_description || '—'}</p></div>
+      {selected && <div className="space-y-3 text-sm"><div><p className="text-xs uppercase text-slate-400">Request</p><p>{selected.id} · {dateText(selected.requested_at)}</p></div>{selected.status === 'PENDING' && <p>{selected.animal_type} ? {selected.priority} {selected.distance_km != null && ' ? Approx. ' + selected.distance_km + ' km'}</p>}
+        {selected.responded_at && <p>Responded {dateText(selected.responded_at)}</p>}
+        {selected.animal_id && <><div><p className="text-xs uppercase text-slate-400">Farmer</p><p>{selected.farmer_name} · {selected.farmer_contact || 'No phone listed'}</p></div><div><p className="text-xs uppercase text-slate-400">Farm</p><p>{selected.farm_name || '—'} · {selected.village || '—'}</p></div><div><p className="text-xs uppercase text-slate-400">Animal</p><p>{selected.animal_name} ({selected.animal_tag}) · {selected.animal_type} · {selected.breed || 'Breed not listed'}{selected.animal_gender ? ` · ${selected.animal_gender}` : ''}</p></div></>}<div><p className="text-xs uppercase text-slate-400">Issue / symptoms reported</p><p className="whitespace-pre-wrap">{selected.request_description || '—'}</p></div>
         {selected.status === 'ACCEPTED' && <div><label className="text-xs font-medium">Treatment notes to save on completion<textarea value={completion} onChange={(e) => setCompletion(e.target.value)} rows={3} className="mt-1 w-full rounded border p-2"/></label><button type="button" disabled={!completion.trim() || busyId === selected.id} onClick={() => act(selected, 'complete')} className="mt-2 rounded-lg bg-green-800 px-4 py-2 text-xs text-white disabled:opacity-50">Save treatment and complete</button></div>}
       </div>}
     </CommonModal>

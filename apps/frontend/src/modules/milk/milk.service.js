@@ -8,3 +8,5 @@ export const createMilkRecord = (payload) => withMutationToast(api.post('/milk',
 export const updateMilkRecord = (id, payload) => api.put(`/milk/${id}`, payload)
 
 export const deleteMilkRecord = (id) => withMutationToast(api.delete(`/milk/${id}`), { success: 'Milk record deleted successfully!', error: 'Failed to delete milk record.' })
+
+export const getMilkLedger = () => api.get('/milk/ledger')

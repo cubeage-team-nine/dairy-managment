@@ -1,3 +1,6 @@
+import { t } from '../../access/language'
+import { RecordFields, RecordHistory } from '../../health/RecordFields'
+import { formError } from '../../auth/formErrors'
 import { useEffect, useMemo, useState } from 'react'
 import { Plus, Search, CalendarDays, Stethoscope, ShieldCheck } from 'lucide-react'
 import StatCard from '../../../components/common/StatCard'
@@ -9,7 +12,6 @@ import TablePagination from '../../../components/tables/TablePagination'
 import { getAnimals } from '../../animals/animals.service'
 import {
   createMyHealthRecord,
-  deleteMyHealthRecord,
   getMyHealthRecords,
   updateMyHealthRecord,
 } from '../../farmers/farmers.service'
@@ -17,6 +19,7 @@ import {
 const blank = {
   animal_id: '',
   visit_date: new Date().toISOString().slice(0, 10),
+  treatment_start_date: '', treatment_end_date: '', vaccination_date: '', vaccination_completed: null,
   disease: '',
   medicine: '',
   dose: '',
@@ -30,10 +33,10 @@ const blank = {
 }
 const input = 'w-full rounded-lg border p-3 text-sm outline-none focus:border-green-500'
 const list = (response) => response?.data?.items ?? response?.data ?? []
-const errorText = (error) => error.response?.data?.detail || 'Unable to complete the request.'
+const errorText = error => formError(error, 'Unable to complete the request.')
 const treatmentStatus = (value) => ({ 'Under Treatment': 'Ongoing', Recovered: 'Completed' }[value] || value || '—')
 const formFields = [
-  ['visit_date', 'Treatment Start Date', 'date'],
+  ['visit_date', 'Visit date', 'date'],
   ['disease', 'Disease / Health Issue', 'text'],
   ['symptoms', 'Symptoms', 'textarea'],
   ['medicine', 'Medicine', 'text'],
@@ -103,42 +106,23 @@ export default function HealthRecordsPage() {
   }
   const openEdit = (record) => {
     setEditingRecord(record)
-    setForm({
-      animal_id: record.animal_id,
-      visit_date: record.visit_date,
-      treatment_duration: record.treatment_duration ?? '',
-      disease: record.disease ?? '',
-      symptoms: record.symptoms ?? '',
-      medicine: record.medicine ?? '',
-      dose: record.dose ?? '',
-      treatment_duration: record.treatment_duration ?? '',
-      treatment: record.treatment ?? '',
-      doctor_recommendation: record.doctor_recommendation ?? '',
-      doctor_notes: record.doctor_notes ?? '',
-      follow_up_date: record.follow_up_date ?? '',
-      health_status: record.health_status ?? '',
-    })
+    setForm(Object.fromEntries(Object.keys(blank).map(key => [key, record[key] ?? (key === 'vaccination_completed' ? null : '')])))
     setShowModal(true)
   }
   const change = (event) => {
-    setForm((current) => ({ ...current, [event.target.name]: event.target.value }))
+    setForm((current) => ({ ...current, ...(event.target.name === "animal_id" ? { previous_id: "" } : {}), [event.target.name]: event.target.value }))
   }
   const handleSubmit = async (event) => {
     event.preventDefault()
     setSaving(true)
     setError('')
-    const payload = {
-      ...form,
-      disease: form.disease || null,
-      medicine: form.medicine || null,
-      dose: form.dose || null,
-      treatment: form.treatment || null,
-      doctor_recommendation: form.doctor_recommendation || null,
-    }
+    const payload = Object.fromEntries(Object.entries(form).map(([key, value]) => [key, value === '' ? null : value]))
     try {
       if (editingRecord) {
         const update = { ...payload }
         delete update.animal_id
+        delete update.previous_id
+        delete update.recurrence
         await updateMyHealthRecord(editingRecord.id, update)
       } else {
         await createMyHealthRecord(payload)
@@ -151,39 +135,29 @@ export default function HealthRecordsPage() {
       setSaving(false)
     }
   }
-  const handleDelete = async (id) => {
-    if (!window.confirm('Delete this health record?')) return
-    try {
-      await deleteMyHealthRecord(id)
-      await load()
-    } catch (requestError) {
-      setError(errorText(requestError))
-    }
-  }
-
   const columns = [
-    { key: 'visit_date', label: 'TREATMENT START' },
+    { key: 'visit_date', label: t('VISIT DATE') },
     { key: 'animal_tag', label: 'ANIMAL TAG', render: (record) =>
       record.animal_tag ?? animalsById.get(record.animal_id)?.tag_number ?? '—' },
     { key: 'disease', label: 'HEALTH ISSUE', render: (record) => <>{record.disease || '—'}<p className="max-w-52 truncate text-xs text-gray-500">{record.symptoms || ''}</p></> },
     { key: 'medicine', label: 'MEDICINE / DOSAGE', render: (record) => <>{record.medicine || '—'}<p className="text-xs text-gray-500">{record.dose || 'Dosage not listed'}</p></> },
-    { key: 'health_status', label: 'TREATMENT STATUS', render: (record) => treatmentStatus(record.health_status) },
-    { key: 'doctor_name', label: 'DOCTOR', render: (record) => record.doctor_name
+    { key: 'health_status', label: t('TREATMENT STATUS'), render: (record) => treatmentStatus(record.health_status) },
+    { key: 'doctor_name', label: t('DOCTOR'), render: (record) => record.doctor_name
       ? <span className="flex items-center gap-1 text-xs text-gray-600"><Stethoscope size={13} />{record.doctor_name}</span>
       : <span className="flex items-center gap-1 text-xs text-green-700"><ShieldCheck size={13} />Farmer entry</span> },
-    { key: 'actions', label: 'ACTIONS', render: (record) => record.doctor_id
-      ? <button type="button" onClick={() => setViewRecord(record)} className="rounded-md border px-3 py-2 text-xs">View</button>
-      : <TableActions onEdit={() => openEdit(record)} onView={() => setViewRecord(record)} onDelete={() => handleDelete(record.id)} /> },
+    { key: 'actions', label: 'ACTIONS', render: (record) => !record.can_edit
+      ? <button type="button" onClick={() => setViewRecord(record)} className="rounded-md border px-3 py-2 text-xs">{t("View")}</button>
+      : <TableActions onEdit={() => openEdit(record)} onView={() => setViewRecord(record)} /> },
   ]
 
   const detail = (record) => (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <div><label className="mb-1 block text-xs text-gray-500">Animal Name / Tag</label><p className="rounded-lg border bg-gray-50 p-3 text-sm">{record.animal_name ?? record.animal_tag ?? animalsById.get(record.animal_id)?.tag_number ?? '—'}</p></div>
+      <div><label className="mb-1 block text-xs text-gray-500">{t("Animal Name / Tag")}</label><p className="rounded-lg border bg-gray-50 p-3 text-sm">{record.animal_name ?? record.animal_tag ?? animalsById.get(record.animal_id)?.tag_number ?? '—'}</p></div>
       {formFields.filter(([name]) => name !== 'doctor_recommendation').map(([name, label]) => (
-        <div key={name}><label className="mb-1 block text-xs text-gray-500">{label}</label><p className="rounded-lg border bg-gray-50 p-3 text-sm whitespace-pre-wrap">{name === 'health_status' ? treatmentStatus(record[name]) : record[name] || '—'}</p></div>
+        <div key={name}><label className="mb-1 block text-xs text-gray-500">{t(label)}</label><p className="rounded-lg border bg-gray-50 p-3 text-sm whitespace-pre-wrap">{name === 'health_status' ? treatmentStatus(record[name]) : record[name] || '—'}</p></div>
       ))}
-      <div><label className="mb-1 block text-xs text-gray-500">Doctor</label><p className="rounded-lg border bg-gray-50 p-3 text-sm">{record.doctor_name || 'Farmer entry'}</p></div>
-      <div><label className="mb-1 block text-xs text-gray-500">Doctor Recommendation</label><p className="rounded-lg border bg-gray-50 p-3 text-sm whitespace-pre-wrap">{record.doctor_recommendation || '—'}</p></div>
+      <div><label className="mb-1 block text-xs text-gray-500">{t("Doctor")}</label><p className="rounded-lg border bg-gray-50 p-3 text-sm">{record.doctor_name || 'Farmer entry'}</p></div>
+      <div><label className="mb-1 block text-xs text-gray-500">{t("Doctor Recommendation")}</label><p className="rounded-lg border bg-gray-50 p-3 text-sm whitespace-pre-wrap">{record.doctor_recommendation || '—'}</p></div>
     </div>
   )
 
@@ -194,9 +168,9 @@ export default function HealthRecordsPage() {
           <h1 className="text-2xl font-semibold">Health Logs & Disease Surveillance</h1>
           <p className="mt-1 text-xs text-gray-500">Monitor health records for your animals.</p>
         </div>
-        <button type="button" onClick={openAdd} className="flex items-center gap-2 rounded-lg bg-green-700 px-4 py-2.5 text-sm text-white"><Plus size={16} /> Add Health Record</button>
+        <button type="button" onClick={openAdd} className="flex items-center gap-2 rounded-lg bg-green-700 px-4 py-2.5 text-sm text-white"><Plus size={16} /> {t("Add Health Record")}</button>
       </header>
-      {error && <p role="alert" className="mx-6 mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="mx-6 mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{t(error)}</p>}
       <div className="grid gap-4 p-6 sm:grid-cols-3">
         <StatCard title="Health Records" value={records.length} subtitle="Records for your animals" icon={Stethoscope} />
         <StatCard title="This Month" value={records.filter((record) => record.visit_date?.slice(0, 7) === thisMonth).length} subtitle="Visits recorded this month" icon={CalendarDays} />
@@ -219,17 +193,19 @@ export default function HealthRecordsPage() {
           </div>}
         </div>
       </section>
-      <CommonModal isOpen={showModal} onClose={closeModal} title={editingRecord ? 'Edit Health Record' : 'Add Health Record'}>
+      <CommonModal isOpen={showModal} onClose={closeModal} title={editingRecord ? t('Edit Health Record') : t('Add Health Record')}>
         <form onSubmit={handleSubmit} className="space-y-4">
-          {!editingRecord && <label className="block text-sm font-medium">Animal
+          {error && <p role="alert" className="text-sm text-red-700">{t(error)}</p>}
+          {!editingRecord && <label className="block text-sm font-medium">{t("Animal")}
             <select required name="animal_id" value={form.animal_id} onChange={change} className={input}>
-              <option value="">Select animal</option>
-              {animals.map((animal) => <option key={animal.id} value={animal.id}>{animal.tag_number} · {animal.animal_type}</option>)}
+              <option value="">{t("Select animal")}</option>
+              {animals.map((animal) => <option disabled={['SOLD', 'DECEASED'].includes(animal.status)} key={animal.id} value={animal.id}>{animal.tag_number} · {animal.animal_type}</option>)}
             </select>
           </label>}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <RecordFields form={form} setForm={setForm} records={records} editing={editingRecord}/>
             {formFields.map(([name, label, type]) => (
-              <label key={name} className="text-sm font-medium">{label}
+              <label key={name} className="text-sm font-medium">{t(label)}
                 {type === 'textarea'
                   ? <textarea name={name} value={form[name]} onChange={change} className={input} rows={3} />
                   : <input required={name === 'visit_date'} type={type} name={name} value={form[name]} onChange={change} className={input} />}
@@ -237,13 +213,13 @@ export default function HealthRecordsPage() {
             ))}
           </div>
           <div className="flex justify-end gap-3 border-t pt-4">
-            <button type="button" onClick={closeModal} className="rounded-lg border px-4 py-2 text-sm">Cancel</button>
-            <button disabled={saving} className="rounded-lg bg-green-700 px-5 py-2 text-sm text-white disabled:opacity-60">{saving ? 'Saving…' : editingRecord ? 'Save Changes' : 'Save Record'}</button>
+            <button type="button" onClick={closeModal} className="rounded-lg border px-4 py-2 text-sm">{t("Cancel")}</button>
+            <button disabled={saving} className="rounded-lg bg-green-700 px-5 py-2 text-sm text-white disabled:opacity-60">{saving ? 'Saving…' : editingRecord ? t('Save Changes') : t('Save Record')}</button>
           </div>
         </form>
       </CommonModal>
       <CommonModal isOpen={!!viewRecord} onClose={() => setViewRecord(null)} title="Health Record Details">
-        {viewRecord && detail(viewRecord)}
+        {viewRecord && <>{detail(viewRecord)}<RecordHistory record={viewRecord}/></>}
       </CommonModal>
     </div>
   )
